@@ -1,0 +1,13 @@
+{
+  "name": "rotaboard-web-app",
+  "version": "1.0.2",
+  "private": true,
+  "description": "Zero-dependency validation tooling for the Rotaboard static web application.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check assets/js/config-loader.js && node --check assets/js/app.js && node --check assets/js/overview-intro.js && node --check tests/source-integrity.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

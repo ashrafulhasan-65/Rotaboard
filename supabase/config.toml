@@ -1,0 +1,5 @@
+project_id = "rotaboard"
+
+# Rotaboard optional email Edge Function configuration.
+[functions.send-workspace-invite]
+verify_jwt = true

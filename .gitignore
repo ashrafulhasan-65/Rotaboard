@@ -1,0 +1,16 @@
+# Buyer-local Supabase configuration and secrets
+Web App/config.js
+Web App/config.local.js
+.env
+.env.*
+supabase/.env
+
+# Build/tool output (not required by this static application)
+node_modules/
+dist/
+build/
+.vercel/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

@@ -326,7 +326,7 @@ function authScreen(){
 function localPasswordHash(value){let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(16).padStart(8,'0')}
 function setSession(account){state.sessionUserId=account.id;state.role=account.role==='manager'?'manager':'staff';state.staffViewUserId=account.personId;state.page='overview';persist();render()}
 async function beginEmailOtpVerification(email){
- saveOtpChallenge(email,{lastResendAt:0});state.authMode='verify';render();toast('Signup confirmation requested. Check your inbox for the 6-digit code.');
+ saveOtpChallenge(email,{lastResendAt:Date.now()});state.authMode='verify';render();toast('Signup confirmation requested. Check your inbox for the 6-digit code.');
 }
 async function handleOtpSubmit(form){
  const data=Object.fromEntries(new FormData(form).entries());const challenge=readOtpChallenge()||{};
@@ -379,6 +379,7 @@ async function handleAuthSubmit(form){
    savePending(email,{type:'workspace',name:ws,timezone:'Asia/Dhaka'});
    const {data:r,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name}}});
    if(error){takePending(email);toast(friendlyAuthError(error),'error');return}
+   if(r.user&&Array.isArray(r.user.identities)&&r.user.identities.length===0){takePending(email);toast('This email already has an account. Sign in or reset your password.','error');state.authMode='login';render();return}
    if(!r.session){if(AUTH_MODE==='otp'){await beginEmailOtpVerification(email);return}confirmMsg();return}
    await enterCloud(r.user);return}
   if(id==='joinForm'){
@@ -386,6 +387,7 @@ async function handleAuthSubmit(form){
    savePending(email,{type:'invite',code});
    let r=await sb.auth.signInWithPassword({email,password});
    if(r.error){r=await sb.auth.signUp({email,password,options:{data:{full_name:name}}});if(r.error){takePending(email);toast(friendlyAuthError(r.error),'error');return}}
+   if(r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0){takePending(email);toast('This email already has an account. Sign in or reset your password.','error');state.authMode='login';render();return}
    if(!r.data.session){if(AUTH_MODE==='otp'){await beginEmailOtpVerification(email);return}confirmMsg();return}
    await enterCloud(r.data.user);return}
  }catch(e){toast(friendlyAuthError(e),'error')}

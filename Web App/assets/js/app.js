@@ -109,7 +109,8 @@ function pendingKey(email){return 'rotaboard-pending-'+email}
 function otpChallengeKey(){return 'rotaboard-otp-challenge'}
 function saveOtpChallenge(email,extra={}){try{const old=readOtpChallenge()||{};const normalized=String(email||old.email||'').trim().toLowerCase();localStorage.setItem(otpChallengeKey(),JSON.stringify({...old,...extra,email:normalized,type:'signup',createdAt:old.email===normalized?(old.createdAt||Date.now()):Date.now()}))}catch(e){}}
 function readOtpChallenge(){try{return JSON.parse(localStorage.getItem(otpChallengeKey())||'null')}catch(e){return null}}
-if(readOtpChallenge()) state.authMode='verify';
+if (AUTH_MODE === 'otp' && readOtpChallenge()) state.authMode = 'verify';
+else if (AUTH_MODE === 'link') clearOtpChallenge();
 function clearOtpChallenge(){try{localStorage.removeItem(otpChallengeKey())}catch(e){}}
 function savePending(email,obj){try{localStorage.setItem(pendingKey(email),JSON.stringify(obj))}catch(e){}}
 function takePending(email){try{const v=JSON.parse(localStorage.getItem(pendingKey(email))||'null');localStorage.removeItem(pendingKey(email));return v}catch(e){return null}}
@@ -377,7 +378,7 @@ async function handleAuthSubmit(form){
   if(id==='registerForm'){
    const ws=String(data.workspace||'').trim();
    savePending(email,{type:'workspace',name:ws,timezone:'Asia/Dhaka'});
-   const {data:r,error}=await sb.auth.signUp({email,password,options:{data:{full_name:name}}});
+   const {data:r,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{full_name:name}}});
    if(error){takePending(email);toast(friendlyAuthError(error),'error');return}
    if(r.user&&Array.isArray(r.user.identities)&&r.user.identities.length===0){takePending(email);toast('This email already has an account. Sign in or reset your password.','error');state.authMode='login';render();return}
    if(!r.session){if(AUTH_MODE==='otp'){await beginEmailOtpVerification(email);return}confirmMsg();return}
@@ -386,7 +387,7 @@ async function handleAuthSubmit(form){
    const code=String(data.code||'').trim().toUpperCase();
    savePending(email,{type:'invite',code});
    let r=await sb.auth.signInWithPassword({email,password});
-   if(r.error){r=await sb.auth.signUp({email,password,options:{data:{full_name:name}}});if(r.error){takePending(email);toast(friendlyAuthError(r.error),'error');return}}
+   if(r.error){r=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname,data:{full_name:name}}});if(r.error){takePending(email);toast(friendlyAuthError(r.error),'error');return}}
    if(r.data.user&&Array.isArray(r.data.user.identities)&&r.data.user.identities.length===0){takePending(email);toast('This email already has an account. Sign in or reset your password.','error');state.authMode='login';render();return}
    if(!r.data.session){if(AUTH_MODE==='otp'){await beginEmailOtpVerification(email);return}confirmMsg();return}
    await enterCloud(r.data.user);return}

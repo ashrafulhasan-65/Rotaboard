@@ -1,6 +1,6 @@
 {
   "name": "rotaboard-web-app",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "private": true,
   "description": "Zero-dependency validation tooling for the Rotaboard static web application.",
   "scripts": {

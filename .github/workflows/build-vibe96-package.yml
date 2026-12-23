@@ -38,6 +38,24 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare marketplace screenshots at 1920x1080
+        run: |
+          python -m pip install --quiet Pillow
+          python - <<'PY'
+          from pathlib import Path
+          from PIL import Image, ImageOps
+          for path in sorted(Path("docs/screenshots").glob("*.webp")):
+              image = Image.open(path).convert("RGB")
+              if image.width * 9 == image.height * 16:
+                  output = image.resize((1920, 1080), Image.Resampling.LANCZOS)
+              else:
+                  foreground = ImageOps.contain(image, (1920, 1080), method=Image.Resampling.LANCZOS)
+                  output = Image.new("RGB", (1920, 1080), (243, 238, 229))
+                  output.paste(foreground, ((1920 - foreground.width) // 2, (1080 - foreground.height) // 2))
+              output.save(path, "WEBP", quality=92, method=6)
+              assert Image.open(path).size == (1920, 1080), path
+          PY
+
       - name: Write release validation report
         run: |
           cat > docs/VALIDATION-REPORT.md <<'REPORT'

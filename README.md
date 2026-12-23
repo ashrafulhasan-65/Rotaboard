@@ -118,7 +118,7 @@ npm ci
 npm test
 ```
 
-The 23 Node checks validate JavaScript syntax, pinned CDN/SRI metadata, local asset references, configuration placeholders, least-privilege table grants, RLS/policy structure, authenticated RPC guards, FK indexes and buyer documentation. They are static source checks; the buyer must still run the SQL test suite on a fresh disposable Supabase database.
+The 24 Node checks validate JavaScript syntax, pinned CDN/SRI metadata, local asset references, configuration placeholders, least-privilege table grants, RLS/policy structure, authenticated RPC guards, FK indexes and buyer documentation. They are static source checks; the buyer must still run the SQL test suite on a fresh disposable Supabase database.
 
 ## Dependency
 

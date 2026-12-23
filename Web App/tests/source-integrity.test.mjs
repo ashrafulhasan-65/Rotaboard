@@ -230,12 +230,18 @@ test('README includes five implemented feature groups and five real screenshots'
   for (const shot of shots) assert.ok(fs.existsSync(path.join(projectRoot, shot[0])));
 });
 
-test('seed data requires a dedicated Auth user UUID and creates synthetic demo records only', () => {
+test('seed data requires four dedicated Auth users and creates synthetic roster, attendance and leave records', () => {
   const seed = read('database/seed.sql');
-  assert.match(seed, /v_demo_user_id uuid := '00000000-0000-0000-0000-000000000000'/);
-  assert.match(seed, /not exists \(select 1 from auth\.users where id = v_demo_user_id\)/i);
-  assert.match(seed, /dedicated, non-personal demo Auth user/i);
-  assert.match(seed, /Sample seed record/i);
+  for (const id of ['v_owner_id','v_staff_1_id','v_staff_2_id','v_staff_3_id']) {
+    assert.ok(seed.includes(id), `Missing demo user UUID ${id}`);
+  }
+  assert.match(seed, /count\\(\\*\\) from auth\\.users where id = any/i);
+  assert.match(seed, /dedicated demo users created in Supabase Auth/i);
+  assert.match(seed, /Synthetic Vibe96 demo roster/i);
+  assert.match(seed, /Synthetic Vibe96 demo attendance/i);
+  assert.match(seed, /Planned personal time — synthetic demo request/i);
+  assert.match(seed, /Personal appointment — synthetic demo record/i);
+  assert.match(seed, /staff: 3/i);
 });
 
 

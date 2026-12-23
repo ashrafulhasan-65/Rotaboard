@@ -109,8 +109,8 @@ test('schema declares native PostgreSQL enums and uses them for workflow columns
     'shift_request_status','availability_preference','leave_request_type',
     'leave_request_status','integration_provider'
   ];
-  for (const name of enums) assert.match(schema, new RegExp(`create type public\\\\.${name} as enum`, 'i'));
-  for (const name of enums) assert.match(schema, new RegExp(`public\\\\.${name}\\\\s+not null`, 'i'));
+  for (const name of enums) assert.match(schema, new RegExp(`create type public\.${name} as enum`, 'i'));
+  for (const name of enums) assert.match(schema, new RegExp(`public\.${name}\s+not null`, 'i'));
 });
 
 test('RLS is enabled on every application table', () => {

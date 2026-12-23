@@ -11,6 +11,10 @@ Rotaboard is a workforce coordination web app for independent cafés, small rest
 
 The application is a single-page HTML/CSS/JavaScript frontend with separated HTML, CSS, configuration loading, application logic and overview animation source files. Authentication and shared team data are provided by the buyer's own Supabase project. Self-owned inserts derive their user identity from `auth.uid()` defaults and are enforced by Row Level Security. No custom application server or paid AI service is required by the frontend.
 
+## Public UI demo
+
+Open [https://rotaboard-demo.vercel.app/](https://rotaboard-demo.vercel.app/) and choose **Manager demo** or **Staff demo** on the sign-in screen. This is a public, browser-local UI walkthrough with synthetic sample data; it does not connect to the seller's Supabase project, does not share changes between visitors, and is not a production account.
+
 ## Intended users
 
 - Café owners and workspace administrators

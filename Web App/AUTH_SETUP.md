@@ -2,14 +2,14 @@
 
 ## Authentication mode
 
-Rotaboard uses Supabase email + password authentication with an email confirmation link.
-It does not ask users to enter a six-digit OTP.
+Rotaboard uses Supabase email + password authentication without email confirmation or a six-digit OTP.
+Users can create an account and sign in immediately after signup. The email address is not verified.
 
 The production configuration is:
-- `authMode: 'link'`
-- Signup and invitation registration request an email confirmation redirect to the current Rotaboard page.
-- Password recovery redirects to the current Rotaboard page.
-- After confirmation, the browser session is used to load or join the user's workspace.
+- `authMode: 'link'` (the app's non-OTP mode)
+- Signup and invitation registration use Supabase email + password.
+- When Supabase email confirmation is disabled, signup returns an authenticated session and Rotaboard opens the user's workspace.
+- Password recovery still relies on Supabase sending a recovery email.
 
 ## Supabase Dashboard settings
 
@@ -18,30 +18,28 @@ In **Authentication → URL Configuration**:
 1. Set **Site URL** to `https://rotaboard-theta.vercel.app`.
 2. Add this exact production redirect pattern to **Redirect URLs**:
    `https://rotaboard-theta.vercel.app/**`
-3. Keep the app opened on this production hostname while testing confirmation and password-recovery links. Preview URLs are not part of the production allowlist.
 
 In **Authentication → Sign In / Providers → Email**:
-- Keep Email provider enabled.
-- Keep email confirmation enabled.
-- In **Authentication → Emails → Templates → Confirm signup**, keep the confirmation-link template using `{{ .ConfirmationURL }}`.
-- Do not replace it with `{{ .Token }}`; that would be a numeric OTP template and would not match this app's link-based flow.
+- Keep the Email provider enabled.
+- Keep **Allow new users to sign up** enabled.
+- Turn **Confirm email** OFF. This allows signup without sending a confirmation email. Supabase treats the supplied email as confirmed, so users can sign in immediately.
+- Do not disable the Email provider itself.
 
-## Email delivery limitation
+No custom SMTP provider or domain is required for account creation when email confirmation is off. Password-recovery emails still need a working email-delivery configuration.
 
-Supabase's built-in email service is intended for limited testing. Its recipient restrictions and low shared rate limit make it unsuitable for sending confirmation messages to a small team of external café users as a dependable production service.
+## Important security note
 
-Before inviting the 5–6 real users, configure a custom SMTP provider (or a supported Send Email Auth Hook) and send a real test email to an address outside the Supabase organization. SMTP credentials must be entered in the Supabase Dashboard and must never be committed to this repository or sent in chat.
+Because email confirmation is disabled, a person can register using an email address they do not own. Do not use email address alone as proof of identity. Keep workspace membership checks and database Row Level Security (RLS) enabled. Do not expose service-role keys in the browser or repository.
 
 Automatic workspace invitation emails are disabled in this build. Managers can share the one-time invitation code with the invited staff member through a separate channel. The invited person registers with the same email address the manager invited.
 
 ## Verification checklist
 
-- Open the production URL and create a test manager account using an email address not already registered.
-- Confirm that the email contains a confirmation link.
-- Open the link and confirm that Rotaboard returns to the production URL and creates the manager workspace once.
+- Open the production URL and create a new account with an unused email and password.
+- Confirm that signup immediately opens the workspace without waiting for an email.
 - Sign out and sign in again with the same email and password.
-- Create one staff invitation, register the invited staff member with the invited email, confirm the email link, and verify that the member joins the correct workspace.
-- Test **Forgot password?**, open the recovery link, set a new password, and verify that the new password works.
-- Repeat the workflow with the intended 5–6 team accounts before treating the app as ready for real work.
+- Create one staff invitation, register the invited staff member with the invited email, and verify that the member joins the correct workspace.
+- Test **Forgot password?** separately; password recovery still requires email delivery.
+- Verify that users cannot access another workspace's data.
 
-Do not share passwords, confirmation links, or recovery links with anyone.
+Do not share passwords or recovery links with anyone.

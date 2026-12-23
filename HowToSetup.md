@@ -19,7 +19,7 @@ Rotaboard is a static single-page app with no frontend bundling/build step. The 
 4. Confirm the SQL Editor reports success. The schema creates 16 public tables, indexes, Auth-linked triggers, helper/RPC functions, RLS policies, the private avatar bucket and Realtime publication entries where the platform permits them. It first revokes default table/sequence privileges from browser roles, then grants only the intended table/column actions. Self-owned insert records default their user identity from `auth.uid()`; manager-only team operations are protected by role-aware policies.
 5. Do not run the fresh-install schema over a production database or valuable existing data without a migration review and backup.
 
-`database/seed.sql` is optional. It is only for a dedicated synthetic demo account and is not needed for normal signup.
+`database/seed.sql` is optional. It is only for a dedicated synthetic demo workspace with four Auth users (one owner and three staff), and is not needed for normal signup.
 
 ## 3. Configure Supabase Auth
 

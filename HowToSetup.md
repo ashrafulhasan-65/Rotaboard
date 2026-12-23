@@ -6,7 +6,7 @@ This guide is for a buyer deploying Rotaboard with a Supabase project they own.
 
 - A new Supabase project owned by the buyer
 - A modern browser and internet connection
-- One static hosting target (Cloudflare Pages or Netlify) and Python 3 for local testing
+- One static hosting target (Cloudflare Pages, Netlify or Vercel) and Python 3 for local testing
 - Optional: a Resend account and verified sender domain for invitation emails
 
 Rotaboard is a static single-page app with no frontend bundling/build step. The included zero-dependency npm manifest is used only for reproducible source tests; the runtime Supabase client is loaded from a pinned jsDelivr URL with SRI. The exact browser client is `@supabase/supabase-js@2.120.0` and its HTML tag uses `integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5"` with `crossorigin="anonymous"`.
@@ -58,7 +58,16 @@ Only a publishable/anon key belongs in browser configuration. **Never put a Supa
 
 Do not upload the entire source-code archive as the Pages document root. Publish the contents of `Web App/`.
 
-## 7. Install target B — local static server
+## 7. Install target B — Netlify (static hosting)
+
+1. Create a new Netlify site and choose **Deploy manually** (or connect the buyer-owned repository).
+2. Publish the contents of `Web App/` as the site root; do not publish the repository root or the source ZIP.
+3. Before deploying, copy `config.example.js` to `config.js` and enter the buyer-owned Supabase URL and publishable/anon key.
+4. Deploy and open the generated HTTPS `*.netlify.app` URL.
+5. Add that exact URL to Supabase Auth **Site URL** and **Redirect URLs**.
+6. For a Git-connected site, set the publish directory to `Web App` and leave the build command empty because this app has no build step.
+
+## 8. Install target C — local static server
 
 For local testing, copy `Web App/config.example.js` to `Web App/config.js`, fill in your buyer-owned Supabase values, then run a static server from inside the `Web App/` folder:
 
@@ -69,14 +78,14 @@ python3 -m http.server 8080
 
 Open `http://localhost:8080` in the browser. For Auth confirmation links, add `http://localhost:8080` to Supabase Redirect URLs during local testing. Do not use a `file://` URL; use an HTTP static server.
 
-## 8. Change branding
+## 9. Change branding
 
 - Search for the visible `Rotaboard` brand text in `Web App/index.html` and `Web App/assets/js/app.js`; update the document title, navigation brand and sign-in views consistently.
 - The main theme colours are CSS custom properties near the beginning of `Web App/assets/styles.css` (`:root`). Update those values together so text contrast remains accessible.
 - The small inline brand mark is the `brandMark` SVG constant in `Web App/assets/js/app.js`. Replace the SVG paths to change the symbol.
 - Replace `Web App/assets/cafe-atmosphere.webp` with a licensed image using the same filename, or update every reference to its new relative path.
 
-## 9. Optional invitation email delivery
+## 10. Optional invitation email delivery
 
 The `send-workspace-invite` Supabase Edge Function is optional and disabled by default.
 
@@ -96,20 +105,21 @@ The `send-workspace-invite` Supabase Edge Function is optional and disabled by d
 
 Do not place Resend or Supabase secret keys in browser files. If email delivery is not configured, keep the function disabled and use the in-app invitation code flow.
 
-## 10. Optional demo seed
+## 11. Optional multi-user demo seed
 
-1. Create a dedicated, non-personal demo user under Supabase **Authentication → Users**.
-2. Copy that user's Auth UUID.
-3. Replace the placeholder `v_demo_user_id` in `database/seed.sql` with the UUID.
+1. In Supabase **Authentication → Users**, create four dedicated demo users with synthetic email addresses that you control: one owner and three staff. Use unique, non-personal demo credentials and do not reuse anyone's real password.
+2. Copy all four Auth UUIDs.
+3. In `database/seed.sql`, replace `v_owner_id`, `v_staff_1_id`, `v_staff_2_id` and `v_staff_3_id` with the corresponding UUIDs.
 4. Run the seed in SQL Editor after `schema.sql`.
+5. Sign in with the owner account to inspect manager views; use a separate staff account to inspect staff permissions. Do not publish demo passwords in the README or public listing.
 
-The seed creates synthetic Café workspace, owner membership, branch, shifts, weekday availability, attendance and preferences. The demo Auth user must use a dedicated password and must not be a real employee account. The SQL does not create Auth credentials itself.
+The seed creates a synthetic café workspace, owner plus three staff memberships, a branch, nine scheduled shifts, weekday availability, a sample attendance record, and pending/approved leave requests. It is safe to re-run for the same four users. The SQL does not create Auth credentials itself. For a public walkthrough without any buyer/seller Supabase project, use the built-in browser-local Manager demo and Staff demo buttons instead.
 
-## 11. Verify the database and role access
+## 12. Verify the database and role access
 
 Run `database/verify.sql` in the Supabase SQL Editor after `database/schema.sql` to review table creation, RLS, policies, RPC grants and indexes. For local pgTAP checks, install Docker and the Supabase CLI, run `supabase start`, apply the fresh schema to the local Postgres instance (`psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f database/schema.sql`), then run `supabase test db` from the project root. The included `supabase/tests/rls_schema.test.sql` checks table coverage, RLS, policy openness, UPDATE checks, FK indexes, function search paths and RPC grants. For an end-to-end manager/staff check, use a separate disposable Supabase project and run `database/tests/manager_staff_workflow_test.sql` as the database administrator. It creates three synthetic Auth users in a transaction, tests invitation, shift exchange/cover, attendance, leave, role denials, actor-id spoof prevention and cross-workspace isolation, prints the assertions, and rolls back all test rows. Never run this transactional test on a production database with active traffic.
 
-## 12. Run the included source checks
+## 13. Run the included source checks
 
 From the `Web App/` directory on Node.js 20 or newer:
 
@@ -121,7 +131,7 @@ npm test
 
 The package has no third-party npm dependencies. These 23 source checks validate all authored JavaScript files, the pinned CDN/SRI tag, config placeholders, referenced local assets, table/RLS/policy coverage, least-privilege table grants, helper-function exposure, actor-column grants, foreign-key indexes and required setup/readme content. They do not replace live two-user authorization tests against the buyer's own Supabase project.
 
-## 13. Verify a fresh installation
+## 14. Verify a fresh installation
 
 - Open the app over HTTPS and check for failed network requests or CDN integrity errors.
 - Confirm the page uses local demo mode before config is created; with buyer values in `config.js`, confirm it reports connected mode.

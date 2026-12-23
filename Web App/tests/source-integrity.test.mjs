@@ -102,6 +102,17 @@ test('schema creates all 16 documented application tables', () => {
   assert.deepEqual(created.sort(), [...expectedTables].sort());
 });
 
+test('schema declares native PostgreSQL enums and uses them for workflow columns', () => {
+  const enums = [
+    'week_start_day','workspace_member_role','workspace_member_status',
+    'workspace_invite_role','shift_status','shift_request_type',
+    'shift_request_status','availability_preference','leave_request_type',
+    'leave_request_status','integration_provider'
+  ];
+  for (const name of enums) assert.match(schema, new RegExp(`create type public\\\\.${name} as enum`, 'i'));
+  for (const name of enums) assert.match(schema, new RegExp(`public\\\\.${name}\\\\s+not null`, 'i'));
+});
+
 test('RLS is enabled on every application table', () => {
   for (const table of expectedTables) {
     assert.match(schema, new RegExp(`alter table public\\.${table} enable row level security`, 'i'), `${table} must enable RLS`);

@@ -23,6 +23,32 @@ create extension if not exists pgcrypto with schema extensions;
 -- Authorization helpers live outside Supabase's Data API exposed schemas.
 create schema if not exists private;
 
+-- Explicit enum types keep roles and workflow states consistent across the app.
+-- The source archive targets a fresh project; duplicate_object guards make a
+-- retry safe if a previous attempt created some types before failing.
+do $ begin create type public.week_start_day as enum ('Monday','Sunday');
+exception when duplicate_object then null; end $;
+do $ begin create type public.workspace_member_role as enum ('owner','manager','staff');
+exception when duplicate_object then null; end $;
+do $ begin create type public.workspace_member_status as enum ('active','suspended');
+exception when duplicate_object then null; end $;
+do $ begin create type public.workspace_invite_role as enum ('manager','staff');
+exception when duplicate_object then null; end $;
+do $ begin create type public.shift_status as enum ('draft','published','cancelled');
+exception when duplicate_object then null; end $;
+do $ begin create type public.shift_request_type as enum ('cover','exchange');
+exception when duplicate_object then null; end $;
+do $ begin create type public.shift_request_status as enum ('open','claimed','approved','declined','cancelled');
+exception when duplicate_object then null; end $;
+do $ begin create type public.availability_preference as enum ('available','limited','unavailable');
+exception when duplicate_object then null; end $;
+do $ begin create type public.leave_request_type as enum ('Annual leave','Sick leave','Personal leave','Unpaid leave');
+exception when duplicate_object then null; end $;
+do $ begin create type public.leave_request_status as enum ('pending','approved','declined','cancelled');
+exception when duplicate_object then null; end $;
+do $ begin create type public.integration_provider as enum ('google_calendar','microsoft_calendar','slack','email','web_push');
+exception when duplicate_object then null; end $;
+
 -- -----------------------------------------------------------------------------
 -- 1. CORE TABLES
 -- -----------------------------------------------------------------------------
@@ -43,7 +69,7 @@ create table if not exists public.workspaces (
   timezone text not null default 'Asia/Dhaka',
   currency_code char(3) not null default 'BDT',
   industry text not null default 'Hospitality',
-  week_starts text not null default 'Monday' check (week_starts in ('Monday','Sunday')),
+  week_starts public.week_start_day not null default 'Monday',
   created_by uuid not null references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -52,9 +78,9 @@ create table if not exists public.workspaces (
 create table if not exists public.workspace_members (
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
-  role text not null check (role in ('owner','manager','staff')),
+  role public.workspace_member_role not null,
   job_title text not null default 'Staff',
-  status text not null default 'active' check (status in ('active','suspended')),
+  status public.workspace_member_status not null default 'active',
   joined_at timestamptz not null default now(),
   primary key (workspace_id, user_id)
 );
@@ -65,7 +91,7 @@ create table if not exists public.workspace_invites (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   invited_email text not null,
-  invited_role text not null check (invited_role in ('manager','staff')),
+  invited_role public.workspace_invite_role not null,
   job_title text not null default 'Staff',
   token_hash text not null unique,
   expires_at timestamptz not null default (now() + interval '7 days'),
@@ -104,7 +130,7 @@ create table if not exists public.shifts (
   ends_at time not null,
   location text,
   notes text,
-  status text not null default 'draft' check (status in ('draft','published','cancelled')),
+  status public.shift_status not null default 'draft',
   created_by uuid not null default auth.uid() references auth.users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -119,12 +145,11 @@ create table if not exists public.shift_requests (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   shift_id uuid not null references public.shifts(id) on delete cascade,
-  request_type text not null check (request_type in ('cover','exchange')),
+  request_type public.shift_request_type not null,
   requested_shift_id uuid references public.shifts(id) on delete set null,
   requester_id uuid not null default auth.uid() references auth.users(id),
   claimant_id uuid references auth.users(id),
-  status text not null default 'open'
-    check (status in ('open','claimed','approved','declined','cancelled')),
+  status public.shift_request_status not null default 'open',
   note text,
   decision_note text,
   decided_by uuid references auth.users(id),
@@ -153,7 +178,7 @@ create table if not exists public.availability (
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   weekday smallint not null check (weekday between 0 and 6),
-  preference text not null check (preference in ('available','limited','unavailable')),
+  preference public.availability_preference not null,
   note text,
   updated_at timestamptz not null default now(),
   unique (workspace_id, user_id, weekday),
@@ -189,13 +214,11 @@ create table if not exists public.leave_requests (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
-  leave_type text not null default 'Personal leave'
-    check (leave_type in ('Annual leave','Sick leave','Personal leave','Unpaid leave')),
+  leave_type public.leave_request_type not null default 'Personal leave',
   start_date date not null,
   end_date date not null,
   reason text,
-  status text not null default 'pending'
-    check (status in ('pending','approved','declined','cancelled')),
+  status public.leave_request_status not null default 'pending',
   decided_by uuid references auth.users(id) on delete set null,
   decision_note text,
   decided_at timestamptz,
@@ -250,7 +273,7 @@ create table if not exists public.notification_preferences (
 create table if not exists public.integration_connections (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
-  provider text not null check (provider in ('google_calendar','microsoft_calendar','slack','email','web_push')),
+  provider public.integration_provider not null,
   external_account_label text,
   is_connected boolean not null default false,
   connected_by uuid references auth.users(id) on delete set null,
@@ -537,7 +560,7 @@ begin
     workspace_id, invited_email, invited_role, job_title,
     token_hash, expires_at, created_by
   ) values (
-    p_workspace_id, v_email, p_role,
+    p_workspace_id, v_email, p_role::public.workspace_invite_role,
     coalesce(nullif(pg_catalog.btrim(p_job_title), ''), 'Staff'),
     v_hash, pg_catalog.now() + interval '7 days', auth.uid()
   );
@@ -581,7 +604,7 @@ begin
   end if;
 
   insert into public.workspace_members(workspace_id, user_id, role, job_title, status)
-  values (v_invite.workspace_id, auth.uid(), v_invite.invited_role, v_invite.job_title, 'active')
+  values (v_invite.workspace_id, auth.uid(), v_invite.invited_role::text::public.workspace_member_role, v_invite.job_title, 'active')
   on conflict (workspace_id, user_id) do update
     set job_title = excluded.job_title,
         status = 'active';
@@ -1134,7 +1157,7 @@ begin
   end if;
 
   update public.leave_requests
-  set status = case when p_approve then 'approved' else 'declined' end,
+  set status = case when p_approve then 'approved'::public.leave_request_status else 'declined'::public.leave_request_status end,
       decided_by = auth.uid(), decided_at = pg_catalog.now(),
       decision_note = p_decision_note, updated_at = pg_catalog.now()
   where id = p_request_id;

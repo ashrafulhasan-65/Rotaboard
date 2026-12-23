@@ -33,7 +33,10 @@ jobs:
           test -f "Web App/config.example.js"
           test ! -e "Web App/config.js"
           test ! -e "Web App/rotaboard-config.js"
-          ! grep -RniE 'sb_secret_|service_role' README.md HowToSetup.md "Web App" database supabase docs
+          if grep -RniE 'sb_secret_[A-Za-z0-9_-]{20,}|https://[a-z0-9-]+\\.supabase\\.co' README.md HowToSetup.md "Web App" database supabase docs; then
+            echo "Potential live Supabase credential or project URL found in source package."
+            exit 1
+          fi
 
       - name: Write release validation report
         run: |

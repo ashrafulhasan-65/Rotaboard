@@ -1,0 +1,78 @@
+name: Build Vibe96 source package
+
+on:
+  push:
+    branches:
+      - vibe96-release-1.0.4
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install and run source checks
+        working-directory: Web App
+        run: |
+          npm ci
+          npm run check
+          npm test
+
+      - name: Check package configuration hygiene
+        run: |
+          test -f "Web App/config.example.js"
+          test ! -e "Web App/config.js"
+          test ! -e "Web App/rotaboard-config.js"
+          ! grep -RniE 'sb_secret_|service_role' README.md HowToSetup.md "Web App" database supabase docs
+
+      - name: Write release validation report
+        run: |
+          cat > docs/VALIDATION-REPORT.md <<'REPORT'
+          # Rotaboard source validation report — 1.0.4
+
+          Date: 23 December 2026
+
+          ## Automated checks in this GitHub Actions run
+
+          - Node.js 20 installation with `npm ci`: PASS if this workflow completes.
+          - Authored JavaScript syntax checks (`npm run check`): PASS if this workflow completes.
+          - Source-integrity test suite (`npm test`): PASS if this workflow completes.
+          - Buyer config template present; seller-specific config files absent: PASS if package hygiene step completes.
+          - Privileged key string scan: PASS if package hygiene step completes.
+
+          ## Database and runtime checks
+
+          The source package includes `database/verify.sql`, pgTAP schema checks, and a transactional manager/staff workflow test. These SQL tests are not executed against the seller's live database by this workflow. Run them only on a fresh/disposable Supabase database. Do not run the transactional fixture against production data.
+
+          Browser end-to-end tests with separate owner and staff accounts remain a buyer/seller manual acceptance step.
+
+          ## Scope limitations
+
+          This is a source-integrity build, not a penetration test or Vibe96 acceptance guarantee. Automatic Google/Microsoft calendar sync, Slack/WhatsApp delivery, push delivery, statutory payroll/tax calculations, and bank payments are not implemented. Calendar support is ICS export; payroll is estimate/export only. Invitation email is optional and requires buyer-owned Resend setup.
+          REPORT
+
+      - name: Build source ZIP and checksum
+        run: |
+          zip -qr "$GITHUB_WORKSPACE/Rotaboard_Vibe96_Source_1.0.4.zip" . \
+            -x ".git/*" ".github/*" "*/node_modules/*" "Web App/config.js" "Web App/rotaboard-config.js"
+          sha256sum "$GITHUB_WORKSPACE/Rotaboard_Vibe96_Source_1.0.4.zip" > "$GITHUB_WORKSPACE/Rotaboard_Vibe96_Source_1.0.4.sha256"
+
+      - name: Upload Vibe96 package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Rotaboard-Vibe96-Source-1.0.4
+          path: |
+            Rotaboard_Vibe96_Source_1.0.4.zip
+            Rotaboard_Vibe96_Source_1.0.4.sha256
+          if-no-files-found: error
+          retention-days: 30

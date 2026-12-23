@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.0.4] - 2026-12-23
+
+- Prepared a dedicated Vibe96 source-release branch without seller-specific Supabase configuration files.
+- Corrected the buyer configuration loader to load `Web App/config.js`, matching the setup guide and example template.
+- Added a regression assertion for the buyer config filename contract.
+- Added a release audit and buyer handoff document.
+- Added a GitHub Actions workflow to run source checks and assemble a clean source ZIP artifact.
+- Aligned the README and npm package metadata to release 1.0.4.
+
+### Release safety
+
+The seller's live app and default branch are not changed by this Vibe96 release branch. Buyers must create their own `config.js` from `config.example.js` and use their own Supabase project URL and publishable/anon key.
+
+
 ## [1.0.0] - 2026-12-13
 
 Marketplace source release based on the Rotaboard Atelier Luxe application build 0.2.9.

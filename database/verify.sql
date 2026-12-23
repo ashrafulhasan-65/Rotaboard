@@ -64,3 +64,17 @@ select grantee, table_name, column_name, privilege_type, is_grantable
 from information_schema.role_column_grants
 where table_schema='public' and grantee='authenticated'
 order by table_name, column_name, privilege_type;
+
+
+-- Verify native PostgreSQL enum types used by role and workflow columns.
+with expected_enums(name) as (
+  values
+    ('week_start_day'), ('workspace_member_role'), ('workspace_member_status'),
+    ('workspace_invite_role'), ('shift_status'), ('shift_request_type'),
+    ('shift_request_status'), ('availability_preference'),
+    ('leave_request_type'), ('leave_request_status'), ('integration_provider')
+)
+select e.name as expected_enum, (t.typname is not null) as exists
+from expected_enums e
+left join pg_type t on t.typname=e.name and t.typnamespace='public'::regnamespace
+order by e.name;

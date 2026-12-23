@@ -235,7 +235,7 @@ test('seed data requires four dedicated Auth users and creates synthetic roster,
   for (const id of ['v_owner_id','v_staff_1_id','v_staff_2_id','v_staff_3_id']) {
     assert.ok(seed.includes(id), `Missing demo user UUID ${id}`);
   }
-  assert.match(seed, /count\\(\\*\\) from auth\\.users where id = any/i);
+  assert.match(seed, /count\(\*\) from auth\.users where id = any/i);
   assert.match(seed, /dedicated demo users created in Supabase Auth/i);
   assert.match(seed, /Synthetic Vibe96 demo roster/i);
   assert.match(seed, /Synthetic Vibe96 demo attendance/i);

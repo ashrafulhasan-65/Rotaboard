@@ -11,7 +11,9 @@
 - Expanded the optional demo seed to four synthetic Auth users (one owner and three staff), with a nine-shift roster, availability, attendance and pending/approved leave requests.
 - Added Netlify as a second hosted deployment route and documented the multi-user demo setup.
 - Clarified third-party component licences and the bundled image provenance evidence requirement.
-- Exported all five README screenshots at 1920×1080 for marketplace media requirements.
+- Added 11 native PostgreSQL enum types for roles, statuses, availability, leave, and integration providers.
+- Exported all five README screenshots on a 1920×1080 canvas for marketplace media requirements.
+- Expanded the static source-integrity suite to 24 checks and added enum verification to `database/verify.sql`.
 
 ### Release safety
 

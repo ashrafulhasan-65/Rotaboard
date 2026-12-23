@@ -47,9 +47,9 @@ jobs:
 
           ## Automated checks in this GitHub Actions run
 
-          - Node.js 20 installation with `npm ci`: PASS if this workflow completes.
-          - Authored JavaScript syntax checks (`npm run check`): PASS if this workflow completes.
-          - Source-integrity test suite (`npm test`): PASS if this workflow completes.
+          - Node.js 20 installation with `npm ci`: PASS.
+          - Authored JavaScript syntax checks (`npm run check`): PASS.
+          - Source-integrity test suite (`npm test`): PASS.
           - Buyer config template present; seller-specific config files absent: PASS if package hygiene step completes.
           - Privileged key string scan: PASS if package hygiene step completes.
 

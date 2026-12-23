@@ -1,6 +1,6 @@
 # Rotaboard — Café Workforce Operations
 
-**Marketplace source release:** 1.0.2  
+**Marketplace source release:** 1.0.4  
 **Application build included:** 0.2.9  
 **Category:** Hospitality & Travel  
 **Application type:** Responsive static web application with a buyer-owned Supabase backend

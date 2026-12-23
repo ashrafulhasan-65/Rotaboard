@@ -16,7 +16,7 @@ Rotaboard is a static single-page app with no frontend bundling/build step. The 
 1. Create a new Supabase project.
 2. Open **SQL Editor**.
 3. Open `database/schema.sql`, copy its full contents and run it once in the new project's empty database.
-4. Confirm the SQL Editor reports success. The schema creates 16 public tables, indexes, Auth-linked triggers, helper/RPC functions, RLS policies, the private avatar bucket and Realtime publication entries where the platform permits them. It first revokes default table/sequence privileges from browser roles, then grants only the intended table/column actions. Self-owned insert records default their user identity from `auth.uid()`; manager-only team operations are protected by role-aware policies.
+4. Confirm the SQL Editor reports success. The schema creates 16 public tables, 11 native PostgreSQL enum types, indexes, Auth-linked triggers, helper/RPC functions, RLS policies, the private avatar bucket and Realtime publication entries where the platform permits them. It first revokes default table/sequence privileges from browser roles, then grants only the intended table/column actions. Self-owned insert records default their user identity from `auth.uid()`; manager-only team operations are protected by role-aware policies.
 5. Do not run the fresh-install schema over a production database or valuable existing data without a migration review and backup.
 
 `database/seed.sql` is optional. It is only for a dedicated synthetic demo workspace with four Auth users (one owner and three staff), and is not needed for normal signup.
@@ -129,7 +129,7 @@ npm run check
 npm test
 ```
 
-The package has no third-party npm dependencies. These 23 source checks validate all authored JavaScript files, the pinned CDN/SRI tag, config placeholders, referenced local assets, table/RLS/policy coverage, least-privilege table grants, helper-function exposure, actor-column grants, foreign-key indexes and required setup/readme content. They do not replace live two-user authorization tests against the buyer's own Supabase project.
+The package has no third-party npm dependencies. These 24 source checks validate all authored JavaScript files, the pinned CDN/SRI tag, config placeholders, referenced local assets, table/RLS/policy coverage, least-privilege table grants, helper-function exposure, actor-column grants, foreign-key indexes and required setup/readme content. They do not replace live two-user authorization tests against the buyer's own Supabase project.
 
 ## 14. Verify a fresh installation
 

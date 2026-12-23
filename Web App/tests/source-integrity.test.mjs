@@ -63,6 +63,8 @@ test('exactly one placeholder config template is shipped', () => {
   assert.match(configExample, /YOUR_SUPABASE_ANON_KEY/);
   assert.doesNotMatch(configExample, /https:\/\/[a-z0-9-]+\.supabase\.co/i);
   assert.doesNotMatch(configExample, /sb_publishable_[A-Za-z0-9_-]{12,}/);
+  assert.match(configLoader, /configScript\\.src\\s*=\\s*['\"]\\.\\/config\\.js['\"]/);
+  assert.doesNotMatch(configLoader, /rotaboard-config\\.js/);
   const files = fs.readdirSync(webRoot, {recursive:true}).map(String);
   assert.equal(files.filter(name => /config\.example|\.env\.example/i.test(name)).length, 1);
 });

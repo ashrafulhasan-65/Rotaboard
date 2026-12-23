@@ -1,38 +1,44 @@
-# Rotaboard source validation report — 1.0.2
+# Rotaboard source validation report — 1.0.4
 
-Date: 13 December 2026
+Date: 23 December 2026
 
-## Checks completed in the package workspace
+## Current release branch checks
 
-| Check | Result | Detail |
-|---|---|---|
-| `npm ci` | PASS | Lockfile install completed successfully. |
-| `npm run check` | PASS | All authored browser/test JavaScript passed Node syntax checking. |
-| `npm test` | PASS | 23 tests passed; 0 failed. |
-| `npm audit` | PASS | 0 vulnerable npm packages reported. |
-| Archive configuration scan | PASS | Exactly one `config.example.js`; no shipped `config.js` or `.env.example`. |
-| Secret scan | PASS | No buyer project URL, publishable key, or service-role key is included. |
-| Supabase CDN integrity | PASS | `@supabase/supabase-js@2.120.0` is exact-version pinned and carries SHA-384 SRI. |
-| Static database structure | PASS | 16 app tables, RLS statements, authenticated policies, UPDATE `WITH CHECK`, protected RPC grants and FK index declarations are present. |
-| Static privilege review | PASS | Schema revokes existing browser-role table/sequence grants before restoring the documented least-privilege grants. |
-| README assets | PASS | Five real product-screen screenshots are linked and included. |
-| ZIP integrity | PASS | Archive extraction test succeeded. |
+- Release branch created from the reviewed source commit.
+- Seller-specific `Web App/config.js` and `Web App/rotaboard-config.js` excluded from the release branch.
+- Buyer template `Web App/config.example.js` retained.
+- Found and corrected a setup defect: the config loader previously requested `rotaboard-config.js` while the buyer guide instructed creation of `config.js`. The release branch now loads `config.js`.
+- Added source-integrity assertions to prevent the config filename mismatch from returning.
+- Updated README and npm package metadata to 1.0.4.
+- Added `docs/VIBE96-RELEASE-AUDIT.md` with package scope, live read-only security findings, limitations, and buyer handoff steps.
+- Added a GitHub Actions workflow intended to run `npm ci`, `npm run check`, `npm test`, configuration hygiene checks, and build a ZIP artifact.
 
-## Database tests included but not executed here
+**Important:** The GitHub Actions workflow has been added, but no completed workflow run or generated ZIP artifact has yet been verified in this audit. Do not interpret the pipeline as a passing test until a successful run is visible.
 
-The source contains two database test layers:
+## Live Supabase read-only review
 
-- `supabase/tests/rls_schema.test.sql` — 12 pgTAP assertions for RLS coverage, policies, least-privilege grants, FK indexes, `SECURITY DEFINER` search paths and anonymous RPC denial.
-- `database/tests/manager_staff_workflow_test.sql` — transactional synthetic owner/manager/staff workflow test, including invite acceptance, shift exchange/cover, attendance, leave, actor-ID spoof denial and cross-workspace isolation. It rolls back its fixture rows and is only for a disposable test database.
+- 16 public application tables found; RLS enabled on all 16.
+- Policies inspected; policies are assigned to authenticated users and use user/workspace membership or manager checks.
+- Broad table-level browser write grants observed only for the limited DELETE set: `workspace_members`, `branches`, `shifts`, and `availability`. Other writes are column-scoped.
+- Inspected SECURITY DEFINER functions use an empty pinned search path; anonymous execution was not granted to the inspected functions.
+- Security Advisor warning: leaked-password protection is disabled. Enable it in the buyer's own Supabase project.
+- Performance Advisor reports unused indexes. These are informational; do not remove them without workload evidence.
 
-These SQL files were inspected and checked structurally by the Node test suite, but **the pgTAP and transactional PostgreSQL tests were not executed against a fresh local Supabase database in this environment**. Run them only on a fresh/disposable project using the documented Supabase CLI steps. Do not run the transactional fixture against a production database.
+No `schema.sql`, `seed.sql`, migration, or data mutation was run against the seller's live project.
 
-## External setup still required
+## Tests not yet verified for release 1.0.4
 
-- A dedicated, working Supabase Auth demo user and demo dataset must be created in a seller-controlled Supabase project. The archive contains synthetic seed SQL but no pre-created login or credentials.
-- The public live demo URL is managed separately from this source archive and is not changed by this package build.
-- Browser end-to-end tests using separate owner, manager and staff sessions should be completed on the buyer's configured Supabase project before real employee data is stored.
+- Current Node source-integrity test suite: pending successful CI run.
+- pgTAP schema suite: included, not executed against the seller's live database.
+- Transactional manager/staff workflow suite: included, not executed against the seller's live database.
+- Fresh buyer Supabase install: not executed.
+- Browser end-to-end test with separate owner and staff accounts: not executed in this audit.
+- Formal penetration test: not performed.
 
-## Scope
+Run SQL integration tests only on a fresh disposable Supabase project/local stack. Never run the transactional test fixture against a production database with active traffic.
 
-This report records package-level checks only. It is not a Vibe96 audit result, a penetration test, or proof that a newly provisioned Supabase database has executed the SQL without error.
+## Product scope limitations
+
+Automatic Google/Microsoft calendar sync, Slack/WhatsApp delivery, push delivery, statutory payroll/tax calculations, and bank payments are not implemented. Calendar support is ICS export; payroll is estimate/export only. Invitation email is optional and requires buyer-owned Resend setup and a verified sender domain.
+
+This report is a source-package and read-only database review, not a penetration-test certificate, legal opinion, or Vibe96 acceptance guarantee.

@@ -59,6 +59,7 @@ test('Supabase browser client is exact-version pinned and SRI protected', () => 
 test('exactly one placeholder config template is shipped', () => {
   assert.ok(fs.existsSync(path.join(webRoot, 'config.example.js')));
   assert.ok(!fs.existsSync(path.join(webRoot, 'config.js')));
+  assert.ok(!fs.existsSync(path.join(webRoot, 'rotaboard-config.js')));
   assert.match(configExample, /YOUR_SUPABASE_URL/);
   assert.match(configExample, /YOUR_SUPABASE_ANON_KEY/);
   assert.doesNotMatch(configExample, /https:\/\/[a-z0-9-]+\.supabase\.co/i);

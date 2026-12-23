@@ -8,6 +8,10 @@
 - Added a release audit and buyer handoff document.
 - Added a GitHub Actions workflow to run source checks and assemble a clean source ZIP artifact.
 - Aligned the README and npm package metadata to release 1.0.4.
+- Expanded the optional demo seed to four synthetic Auth users (one owner and three staff), with a nine-shift roster, availability, attendance and pending/approved leave requests.
+- Added Netlify as a second hosted deployment route and documented the multi-user demo setup.
+- Clarified third-party component licences and the bundled image provenance evidence requirement.
+- Exported all five README screenshots at 1920×1080 for marketplace media requirements.
 
 ### Release safety
 
@@ -54,11 +58,3 @@ Earlier internal development notes were not present in the supplied source archi
 - Add pgTAP assertions for broad table-level write privileges, anonymous table access and the allowed table-level DELETE set.
 - Expand read-only verification output to include effective table-level and column-level grants.
 - Expand source integrity tests to 23 checks and document the latest validation results and the SQL tests that still require a disposable Supabase database.
-
-
-## 1.0.4 — Marketplace package corrections
-
-- Expanded the optional demo seed to four synthetic Auth users (one owner and three staff), with a nine-shift roster, availability, attendance, and pending/approved leave requests.
-- Updated setup instructions for the multi-user demo and added a second hosted deployment route using Netlify.
-- Clarified third-party component licences and called out the bundled image's provenance evidence requirement.
-- Exported the five documentation screenshots at 1920×1080 for marketplace media requirements.

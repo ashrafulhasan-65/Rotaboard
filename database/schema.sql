@@ -26,28 +26,28 @@ create schema if not exists private;
 -- Explicit enum types keep roles and workflow states consistent across the app.
 -- The source archive targets a fresh project; duplicate_object guards make a
 -- retry safe if a previous attempt created some types before failing.
-do $ begin create type public.week_start_day as enum ('Monday','Sunday');
-exception when duplicate_object then null; end $;
-do $ begin create type public.workspace_member_role as enum ('owner','manager','staff');
-exception when duplicate_object then null; end $;
-do $ begin create type public.workspace_member_status as enum ('active','suspended');
-exception when duplicate_object then null; end $;
-do $ begin create type public.workspace_invite_role as enum ('manager','staff');
-exception when duplicate_object then null; end $;
-do $ begin create type public.shift_status as enum ('draft','published','cancelled');
-exception when duplicate_object then null; end $;
-do $ begin create type public.shift_request_type as enum ('cover','exchange');
-exception when duplicate_object then null; end $;
-do $ begin create type public.shift_request_status as enum ('open','claimed','approved','declined','cancelled');
-exception when duplicate_object then null; end $;
-do $ begin create type public.availability_preference as enum ('available','limited','unavailable');
-exception when duplicate_object then null; end $;
-do $ begin create type public.leave_request_type as enum ('Annual leave','Sick leave','Personal leave','Unpaid leave');
-exception when duplicate_object then null; end $;
-do $ begin create type public.leave_request_status as enum ('pending','approved','declined','cancelled');
-exception when duplicate_object then null; end $;
-do $ begin create type public.integration_provider as enum ('google_calendar','microsoft_calendar','slack','email','web_push');
-exception when duplicate_object then null; end $;
+do $$ begin create type public.week_start_day as enum ('Monday','Sunday');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.workspace_member_role as enum ('owner','manager','staff');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.workspace_member_status as enum ('active','suspended');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.workspace_invite_role as enum ('manager','staff');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.shift_status as enum ('draft','published','cancelled');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.shift_request_type as enum ('cover','exchange');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.shift_request_status as enum ('open','claimed','approved','declined','cancelled');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.availability_preference as enum ('available','limited','unavailable');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.leave_request_type as enum ('Annual leave','Sick leave','Personal leave','Unpaid leave');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.leave_request_status as enum ('pending','approved','declined','cancelled');
+exception when duplicate_object then null; end $$;
+do $$ begin create type public.integration_provider as enum ('google_calendar','microsoft_calendar','slack','email','web_push');
+exception when duplicate_object then null; end $$;
 
 -- -----------------------------------------------------------------------------
 -- 1. CORE TABLES

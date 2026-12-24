@@ -53,7 +53,7 @@ Overview dashboard, staff directory, approvals, notifications, profiles, workspa
 ## Scope and limitations
 
 - **Local demo mode is browser-local only.** On the sign-in screen, use the built-in Manager demo or Staff demo buttons; sample data is stored in that browser and is not shared between devices. This is a UI walkthrough, not an RLS-protected shared demo account.
-- **Connected mode requires buyer-owned Supabase setup.** The source archive does not contain a live Supabase URL, key, or pre-created demo Auth accounts. For a Supabase-backed demo, create four dedicated synthetic Auth users (one owner and three staff) in a separate demo project and run the optional `database/seed.sql` after replacing its four UUID placeholders. Never use the seller's production project or real employee data.
+- **Connected mode requires buyer-owned Supabase setup.** The source archive does not contain a live Supabase URL, key, or pre-created demo Auth accounts. For a Supabase-backed demo, create two dedicated synthetic Auth users (one manager and one staff) in a separate demo project and run the optional `database/seed.sql` after replacing its two UUID placeholders. Never use the seller's production project or real employee data.
 - **Payroll is an estimate/export.** It does not calculate taxes or statutory deductions, make bank payments, or replace a payroll provider.
 - **Calendar support is export-only.** Published shifts can be exported as `.ics`; automatic Google/Microsoft calendar synchronization is not implemented.
 - **External integrations are not active** in this release: Google, Microsoft, Slack, WhatsApp and push notification delivery.

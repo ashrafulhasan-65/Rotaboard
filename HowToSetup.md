@@ -19,7 +19,7 @@ Rotaboard is a static single-page app with no frontend bundling/build step. The 
 4. Confirm the SQL Editor reports success. The schema creates 16 public tables, 11 native PostgreSQL enum types, indexes, Auth-linked triggers, helper/RPC functions, RLS policies, the private avatar bucket and Realtime publication entries where the platform permits them. It first revokes default table/sequence privileges from browser roles, then grants only the intended table/column actions. Self-owned insert records default their user identity from `auth.uid()`; manager-only team operations are protected by role-aware policies.
 5. Do not run the fresh-install schema over a production database or valuable existing data without a migration review and backup.
 
-`database/seed.sql` is optional. It is only for a dedicated synthetic demo workspace with four Auth users (one owner and three staff), and is not needed for normal signup.
+`database/seed.sql` is optional. It is only for a dedicated synthetic demo workspace with two Auth users (one manager and one staff), and is not needed for normal signup.
 
 ## 3. Configure Supabase Auth
 
@@ -107,13 +107,13 @@ Do not place Resend or Supabase secret keys in browser files. If email delivery 
 
 ## 11. Optional multi-user demo seed
 
-1. In Supabase **Authentication → Users**, create four dedicated demo users with synthetic email addresses that you control: one owner and three staff. Use unique, non-personal demo credentials and do not reuse anyone's real password.
-2. Copy all four Auth UUIDs.
-3. In `database/seed.sql`, replace `v_owner_id`, `v_staff_1_id`, `v_staff_2_id` and `v_staff_3_id` with the corresponding UUIDs.
+1. In Supabase **Authentication → Users**, create two dedicated demo users with synthetic email addresses that you control: one manager and one staff. Use unique, non-personal demo credentials and do not reuse anyone's real password.
+2. Copy both Auth UUIDs.
+3. In `database/seed.sql`, replace `v_manager_id` and `v_staff_id` with the corresponding UUIDs.
 4. Run the seed in SQL Editor after `schema.sql`.
 5. Sign in with the owner account to inspect manager views; use a separate staff account to inspect staff permissions. Do not publish demo passwords in the README or public listing.
 
-The seed creates a synthetic café workspace, owner plus three staff memberships, a branch, nine scheduled shifts, weekday availability, a sample attendance record, and pending/approved leave requests. It is safe to re-run for the same four users. The SQL does not create Auth credentials itself. For a public walkthrough without any buyer/seller Supabase project, use the built-in browser-local Manager demo and Staff demo buttons instead.
+The seed creates a synthetic café workspace, one manager and one staff membership, a branch, four scheduled shifts, weekday availability, a sample attendance record, and one pending leave request. It is safe to re-run for the same two users. The SQL does not create Auth credentials itself. For a public walkthrough without any buyer/seller Supabase project, use the built-in browser-local Manager demo and Staff demo buttons instead.
 
 ## 12. Verify the database and role access
 

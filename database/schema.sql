@@ -336,7 +336,7 @@ create or replace function public.guard_task_mutation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if tg_op = 'INSERT' then
     if not private.is_workspace_manager(new.workspace_id) then
@@ -375,7 +375,7 @@ begin
   ) then raise exception 'Choose an active location in this workspace'; end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists tasks_guard_mutation on public.tasks;
 create trigger tasks_guard_mutation before insert or update on public.tasks

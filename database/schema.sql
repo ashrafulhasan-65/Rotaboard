@@ -1937,7 +1937,7 @@ create or replace function public.record_inventory_movement(
 )
 returns uuid
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -1997,7 +1997,7 @@ create or replace function public.transfer_inventory_stock(
 )
 returns uuid
 language plpgsql
-security invoker
+security definer
 set search_path = ''
 as $$
 declare
@@ -2125,9 +2125,7 @@ grant insert (workspace_id, sku, name, category, unit, low_stock_threshold) on p
 revoke update on public.inventory_items from authenticated;
 grant update (sku, name, category, unit, low_stock_threshold, is_active) on public.inventory_items to authenticated;
 grant select on public.inventory_stock_movements to authenticated;
-revoke insert on public.inventory_stock_movements from authenticated;
-grant insert (workspace_id, item_id, branch_id, movement_type, quantity_delta, reason, transfer_group_id)
-  on public.inventory_stock_movements to authenticated;
+revoke insert, update, delete on public.inventory_stock_movements from authenticated;
 
 grant select on public.member_pay_rates to authenticated;
 revoke insert on public.member_pay_rates from authenticated;

@@ -68,10 +68,10 @@ The following are roadmap items, not claims about the current build:
 
 1. **Industry templates** — department and job-role presets, shift patterns and operational checklists for each business profile.
 2. **Revenue and expense tracking** — basic operational totals and branch-level summaries, without claiming to replace a POS or accounting system.
-5. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
-6. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
-7. **Global readiness** — complete currency formatting, locale-aware date handling, country-specific payroll boundaries and regional subscription pricing.
-8. **Billing and subscriptions** — plan limits, trials, billing history and a payment provider after market validation.
+3. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
+4. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
+5. **Global readiness** — complete currency formatting, locale-aware date handling, country-specific payroll boundaries and regional subscription pricing.
+6. **Billing and subscriptions** — plan limits, trials, billing history and a payment provider after market validation.
 
 The product will not attempt to become a full POS, accounting suite or unrestricted CRM in the first expansion phase.
 

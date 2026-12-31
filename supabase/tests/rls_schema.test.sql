@@ -1,7 +1,7 @@
 -- PostgreSQL/pgTAP structural and privilege checks for Rotaboard.
 -- Run after database/schema.sql with: supabase test db
 begin;
-select plan(17);
+select plan(18);
 
 select is(
   (select count(*)::int
@@ -191,6 +191,19 @@ select ok(
   and exists(select 1 from pg_policies where schemaname='public' and tablename='inventory_stock_movements' and policyname='inventory_movements_read_members' and cmd='SELECT')
   and exists(select 1 from pg_policies where schemaname='public' and tablename='inventory_stock_movements' and policyname='inventory_movements_insert_managers' and cmd='INSERT'),
   'inventory tables have member-read and manager-write RLS policies'
+);
+
+
+select ok(
+  exists(
+    select 1 from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='inventory_stock_balances'
+      and c.relkind='v' and coalesce(c.reloptions,ARRAY[]::text[]) @> ARRAY['security_invoker=true']
+  )
+  and has_table_privilege('authenticated','public.inventory_stock_balances','SELECT')
+  and not has_table_privilege('anon','public.inventory_stock_balances','SELECT'),
+  'lifetime stock balance view runs with caller RLS and is not exposed to anonymous users'
 );
 
 select * from finish();

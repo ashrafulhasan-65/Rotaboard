@@ -6,8 +6,9 @@ Base: `feature/task-operations`
 
 ## Source and CI status
 
-- The latest configured Rotaboard CI run for this branch must be checked before moving this Draft PR toward merge.
-- CI is configured to run JavaScript syntax validation and the source-integrity test suite.
+- GitHub Actions run [52962100193](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52962100193): PASS.
+- JavaScript syntax validation: PASS.
+- Source-integrity test suite: 27 tests, 27 passed, 0 failed.
 - A green source CI run does not prove browser sign-in, hosted Supabase behavior or production readiness.
 
 ## Disposable Supabase database validation

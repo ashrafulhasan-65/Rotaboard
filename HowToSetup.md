@@ -123,7 +123,7 @@ npm run check
 npm test
 ```
 
-The package has no third-party npm dependencies. These 23 source checks validate all authored JavaScript files, the pinned CDN/SRI tag, config placeholders, referenced local assets, table/RLS/policy coverage, least-privilege table grants, helper-function exposure, actor-column grants, foreign-key indexes and required setup/readme content. They do not replace live two-user authorization tests against the buyer's own Supabase project.
+The package has no third-party npm dependencies. The source-integrity checks validate all authored JavaScript files, the pinned CDN/SRI tag, config placeholders, referenced local assets, table/RLS/policy coverage, least-privilege table grants, helper-function exposure, actor-column grants, foreign-key indexes and required setup/readme content. They do not replace live two-user authorization tests against the buyer's own Supabase project.
 
 ## 13. Verify a fresh installation
 

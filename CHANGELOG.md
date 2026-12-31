@@ -65,3 +65,9 @@ Earlier internal development notes were not present in the supplied source archi
 - Scope remains intentionally focused: recurring tasks, subtasks/checklists, attachments and comments are not included.
 - This feature is on the follow-up branch and requires the new SQL schema to be applied to a disposable Supabase project before any live workspace can use it.
 - Task mutation RPCs use SECURITY INVOKER, RLS, column-level grants and a database trigger; the implementation does not use SECURITY DEFINER task endpoints.
+
+
+## Unreleased — Task Operations upgrade
+
+- Added `database/upgrade_tasks.sql` as an additive upgrade from the earlier 16-table workforce schema. It creates the Task table, RLS policies, three SECURITY INVOKER RPCs, least-privilege grants and Realtime publication entry without rerunning the fresh-install schema.
+- Corrected the config loader to read buyer-local `Web App/config.js`, matching `config.example.js` and setup documentation; removed the stale tracked personal Supabase configuration.

@@ -97,7 +97,7 @@ const inventorySeedMovements=[
  {id:'im-3',itemId:'inv-cups',branchId:'b1',movementType:'opening',quantityDelta:500,reason:'Initial demo opening balance',createdAt:'2026-12-01T08:00:00.000Z'},
  {id:'im-4',itemId:'inv-oat',branchId:'b1',movementType:'opening',quantityDelta:10,reason:'Initial demo opening balance',createdAt:'2026-12-01T08:00:00.000Z'}
 ];
-const defaults={page:'overview',role:'manager',sessionUserId:null,authMode:'login',accounts:seedAccounts,invites:[],staffViewUserId:'u2',weekOffset:0,selectedDate:iso(plusDays(startWeek,0)),scheduleView:'week',requestFilter:'all',filterRole:'All roles',profile:{name:'Alex Johnson',title:'Workspace owner',email:'alex@riverside.cafe',phone:'+1 (555) 010-0101',timezone:'America/New_York',language:'English',avatar:null},workspace:{name:'Riverside Café',timezone:'America/New_York',industry:'Hospitality',weekStarts:'Monday',currencyCode:'USD'},prefs:{schedule:true,requests:true,reminders:true,summary:false,email:false,push:false},availability:{},staff:seedPeople.map(p=>({...p,hourlyRate:p.hourlyRate||12})),shifts:seedShifts,requests:seedRequests,notifications:seedNotifications,integrations:{google:false,microsoft:false,apple:false,slack:false,whatsapp:false},attendance:[],leaves:[],tasks:[],inventoryItems:inventorySeedItems,inventoryMovements:inventorySeedMovements,inventoryBranchFilter:'all',inventorySearch:'',branches:[{id:'b1',name:'Riverside Café',address:'Main branch',active:true}],audit:[],overtimeThreshold:40,overtimeMultiplier:1.5,searchOpen:false};
+const defaults={page:'overview',role:'manager',sessionUserId:null,authMode:'login',accounts:seedAccounts,invites:[],staffViewUserId:'u2',weekOffset:0,selectedDate:iso(plusDays(startWeek,0)),scheduleView:'week',requestFilter:'all',filterRole:'All roles',profile:{name:'Alex Johnson',title:'Workspace owner',email:'alex@riverside.cafe',phone:'+1 (555) 010-0101',timezone:'America/New_York',language:'English',avatar:null},workspace:{name:'Riverside Café',timezone:'America/New_York',industry:'Hospitality',weekStarts:'Monday',currencyCode:'USD'},prefs:{schedule:true,requests:true,reminders:true,summary:false,email:false,push:false},availability:{},staff:seedPeople.map(p=>({...p,hourlyRate:p.hourlyRate||12})),shifts:seedShifts,requests:seedRequests,notifications:seedNotifications,integrations:{google:false,microsoft:false,apple:false,slack:false,whatsapp:false},attendance:[],leaves:[],tasks:[],inventoryItems:inventorySeedItems,inventoryMovements:inventorySeedMovements,inventoryBalances:null,inventoryBranchFilter:'all',inventorySearch:'',branches:[{id:'b1',name:'Riverside Café',address:'Main branch',active:true}],audit:[],overtimeThreshold:40,overtimeMultiplier:1.5,searchOpen:false};
 let state=structuredClone(defaults);let modal=null;let storageWarningShown=false;
 function load(){try{const saved=JSON.parse(localStorage.getItem('rotaboard-professional-v1')||'null');if(saved){state={...defaults,...saved,profile:{...defaults.profile,...saved.profile},workspace:{...defaults.workspace,...saved.workspace},prefs:{...defaults.prefs,...saved.prefs},integrations:{...defaults.integrations,...saved.integrations}};for(const k of ['attendance','leaves','tasks','branches','audit','inventoryItems','inventoryMovements'])if(!Array.isArray(state[k]))state[k]=defaults[k].slice();if(!Array.isArray(state.staff))state.staff=seedPeople.map(p=>({...p,hourlyRate:12}));state.staff=state.staff.map(p=>({...p,hourlyRate:Number(p.hourlyRate)||12,removed:!!p.removed}));if(!Array.isArray(state.branches)||!state.branches.length)state.branches=defaults.branches.slice();}}catch(e){console.warn('Local demo state could not be loaded',e)}}
 function persist(){try{const payload=state?.cloud?{page:state.page,weekOffset:state.weekOffset,selectedDate:state.selectedDate,scheduleView:state.scheduleView,requestFilter:state.requestFilter,filterRole:state.filterRole,availabilityPerson:state.availabilityPerson,inventoryBranchFilter:state.inventoryBranchFilter,inventorySearch:state.inventorySearch,overtimeThreshold:state.overtimeThreshold,overtimeMultiplier:state.overtimeMultiplier,profile:{language:state.profile?.language||'English'}}:state;localStorage.setItem(storeKey(),JSON.stringify(payload))}catch(e){console.warn('Local storage is unavailable or full',e);if(!storageWarningShown){storageWarningShown=true;toast('Browser storage is unavailable. Demo changes may not persist after refresh.','warning')}}}
@@ -307,7 +307,8 @@ function teamPage(){const people=state.staff.filter(p=>!p.removed&&(p.active||is
 function taskDateLabel(value){if(!value)return 'No deadline';const d=new Date(value);if(Number.isNaN(d.getTime()))return 'No deadline';try{return new Intl.DateTimeFormat('en-US',{timeZone:state.workspace?.timezone||'UTC',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(d)}catch(_){return d.toLocaleString()}}
 
 function inventoryOnHand(itemId,branchId){
- return (state.inventoryMovements||[]).filter(m=>m.itemId===itemId&&(!branchId||m.branchId===branchId)).reduce((sum,m)=>sum+Number(m.quantityDelta||0),0);
+ if(Array.isArray(state.inventoryBalances)){const row=state.inventoryBalances.find(x=>x.itemId===itemId&&x.branchId===branchId);return Number(row?.onHandQuantity)||0;}
+ return (state.inventoryMovements||[]).filter(m=>m.itemId===itemId&&m.branchId===branchId).reduce((sum,m)=>sum+Number(m.quantityDelta||0),0);
 }
 function inventoryNumber(value){return new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format(Number(value)||0)}
 function inventoryStockLevels(item){
@@ -686,7 +687,7 @@ async function hydrateCloud(user, membership, email, options = {}) {
     overtimeMultiplier: previous.overtimeMultiplier || 1.5,
     language: previous.profile?.language || 'English'
   };
-  const names = ['members','profiles','branches','shifts','requests','attendance','leaves','availability','notifications','preferences','tasks','inventoryItems','inventoryMovements'];
+  const names = ['members','profiles','branches','shifts','requests','attendance','leaves','availability','notifications','preferences','tasks','inventoryItems','inventoryMovements','inventoryBalances'];
   const memberQuery = sb.from('workspace_members').select('workspace_id,user_id,role,job_title,status,joined_at').eq('workspace_id', workspaceId);
   if (!isMgr) memberQuery.eq('status','active');
   const queries = [
@@ -702,7 +703,8 @@ async function hydrateCloud(user, membership, email, options = {}) {
     sb.from('notification_preferences').select('*').eq('workspace_id', workspaceId).eq('user_id', user.id).maybeSingle(),
     sb.from('tasks').select('*').eq('workspace_id', workspaceId).order('due_at',{ascending:true,nullsFirst:false}).order('created_at',{ascending:false}),
     sb.from('inventory_items').select('*').eq('workspace_id',workspaceId).order('name'),
-    sb.from('inventory_stock_movements').select('*').eq('workspace_id',workspaceId).order('created_at',{ascending:false}).limit(1000)
+    sb.from('inventory_stock_movements').select('*').eq('workspace_id',workspaceId).order('created_at',{ascending:false}).limit(1000),
+    sb.from('inventory_stock_balances').select('item_id,branch_id,on_hand_quantity').eq('workspace_id',workspaceId)
   ];
   if (isMgr) {
     names.push('payRates','audit','invites','integrations');
@@ -783,6 +785,7 @@ async function hydrateCloud(user, membership, email, options = {}) {
   }));
   const inventoryItems=(result.inventoryItems||[]).map(row=>({id:row.id,sku:row.sku,name:row.name,category:row.category||'',unit:row.unit,lowStockThreshold:Number(row.low_stock_threshold)||0,isActive:row.is_active!==false,createdAt:row.created_at,updatedAt:row.updated_at}));
   const inventoryMovements=(result.inventoryMovements||[]).map(row=>({id:row.id,itemId:row.item_id,branchId:row.branch_id,movementType:row.movement_type,quantityDelta:Number(row.quantity_delta),reason:row.reason,transferGroupId:row.transfer_group_id||null,createdBy:row.created_by,createdAt:row.created_at}));
+  const inventoryBalances=(result.inventoryBalances||[]).map(row=>({itemId:row.item_id,branchId:row.branch_id,onHandQuantity:Number(row.on_hand_quantity)||0}));
   const tasks = (result.tasks || []).map(row => ({
     id:row.id,title:row.title,description:row.description||'',assignedToId:row.assigned_to||null,
     assignee:personNames[row.assigned_to]||null,branchId:row.branch_id||null,
@@ -835,6 +838,7 @@ async function hydrateCloud(user, membership, email, options = {}) {
   base.tasks = tasks;
   base.inventoryItems = inventoryItems;
   base.inventoryMovements = inventoryMovements;
+  base.inventoryBalances = inventoryBalances;
   base.inventoryBranchFilter = previous.inventoryBranchFilter || 'all';
   base.inventorySearch = previous.inventorySearch || '';
   base.availability = availability;

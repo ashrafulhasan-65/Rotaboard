@@ -48,7 +48,7 @@ create table if not exists public.inventory_stock_movements (
 );
 create index if not exists inventory_movements_workspace_item_branch_idx
   on public.inventory_stock_movements(workspace_id, item_id, branch_id, created_at desc);
-create index if not exists inventory_movements_item_id_idx
+create index if not exists inventory_stock_movements_item_id_idx
   on public.inventory_stock_movements(item_id);
 create index if not exists inventory_movements_branch_created_idx
   on public.inventory_stock_movements(branch_id, created_at desc);

@@ -86,7 +86,7 @@ The product will not attempt to become a full POS, accounting suite or unrestric
 - **Multi-workspace switching is not enabled.** An authenticated account loads its active workspace membership.
 - **Industry selection is foundational metadata only.** Inventory, POS, accounting and country-specific compliance are not yet implemented.
 - **Task management scope:** tasks support one assignee, one optional location, one optional deadline, four priorities and four statuses. Recurring schedules, checklists/subtasks, attachments and task comments are not yet implemented.
-- **Existing Supabase projects need a reviewed database upgrade before cloud tasks can work.** `database/schema.sql` is the fresh-project schema; do not rerun the entire file against an existing workspace. This branch does not change a hosted database.
+- **Existing 16-table Supabase workspaces need the additive Task upgrade before cloud tasks can work.** Back up and verify the exact baseline, then apply `database/upgrade_tasks.sql`; do not rerun the fresh-project `database/schema.sql` against an existing workspace. No production database is changed by this PR.
 - **Static hosting is required.** There is no Node build step. Supabase JS is loaded from a pinned jsDelivr CDN release with SRI; the browser needs network access.
 
 ## Package structure
@@ -114,6 +114,7 @@ Rotaboard/
 │           └── overview-intro.js
 ├── database/
 │   ├── schema.sql
+│   ├── upgrade_tasks.sql
 │   ├── seed.sql
 │   ├── verify.sql
 │   └── tests/

@@ -334,5 +334,8 @@ test('task operations have role-scoped UI and secure Supabase RPC paths', () => 
   assert.match(app, /tasks_read_assigned_or_managers/);
   assert.match(schema, /create table if not exists public\.tasks/);
   assert.match(schema, /private\.is_workspace_manager\(p_workspace_id\)/);
+  assert.match(schema, /create or replace function public\.create_workspace_task[\s\S]*?security invoker/i);
+  assert.match(schema, /create or replace function public\.update_workspace_task[\s\S]*?security invoker/i);
+  assert.match(schema, /create or replace function public\.update_my_task_status[\s\S]*?security invoker/i);
   assert.match(schema, /v_assigned_to is distinct from auth\.uid\(\)/);
 });

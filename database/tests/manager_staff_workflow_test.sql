@@ -38,6 +38,10 @@ DECLARE
   v_cover_id uuid;
   v_attendance_id uuid;
   v_task_id uuid;
+  v_inventory_item uuid;
+  v_main_branch uuid;
+  v_branch_b uuid;
+  v_transfer_id uuid;
   v_visible integer;
   v_rows integer;
   v_status text;
@@ -320,6 +324,93 @@ BEGIN
   SELECT count(*) INTO v_visible FROM public.workspaces WHERE id=v_second_workspace;
   IF v_visible <> 0 THEN RAISE EXCEPTION 'TEST FAILED: cross-workspace data was visible'; END IF;
   INSERT INTO pg_temp.rb_test_results VALUES ('cross_workspace_isolation','PASS');
+
+  -- Inventory MVP: manager controls the catalogue and stock ledger.
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_owner,'role','authenticated','email','rb-owner-test@example.invalid')::text, true);
+  SELECT id INTO v_main_branch FROM public.branches
+    WHERE workspace_id=v_workspace AND name='RB Integration Test' AND is_active;
+  IF v_main_branch IS NULL THEN RAISE EXCEPTION 'TEST FAILED: default branch missing for inventory'; END IF;
+  INSERT INTO public.branches(workspace_id,name,address)
+  VALUES (v_workspace,'RB Inventory Secondary','Test warehouse')
+  RETURNING id INTO v_branch_b;
+  INSERT INTO public.inventory_items(workspace_id,sku,name,category,unit,low_stock_threshold)
+  VALUES (v_workspace,'BEANS-TEST-01','Integration test coffee beans','Ingredients','kg',5)
+  RETURNING id INTO v_inventory_item;
+  IF NOT EXISTS (SELECT 1 FROM public.inventory_items WHERE id=v_inventory_item AND created_by=v_owner AND sku='BEANS-TEST-01') THEN
+    RAISE EXCEPTION 'TEST FAILED: inventory item creation/actor stamping failed';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('manager_create_inventory_item','PASS');
+
+  PERFORM public.record_inventory_movement(v_workspace,v_inventory_item,v_main_branch,'opening',20,'Initial QA opening stock');
+  IF (SELECT coalesce(sum(quantity_delta),0) FROM public.inventory_stock_movements
+      WHERE item_id=v_inventory_item AND branch_id=v_main_branch) <> 20 THEN
+    RAISE EXCEPTION 'TEST FAILED: opening stock was not recorded';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('manager_records_opening_stock','PASS');
+
+  v_transfer_id := public.transfer_inventory_stock(v_workspace,v_inventory_item,v_main_branch,v_branch_b,5,'QA branch transfer');
+  IF (SELECT count(*) FROM public.inventory_stock_movements WHERE transfer_group_id=v_transfer_id) <> 2
+     OR (SELECT count(*) FROM public.inventory_stock_movements WHERE transfer_group_id=v_transfer_id
+         AND movement_type='transfer_out' AND quantity_delta=-5 AND branch_id=v_main_branch) <> 1
+     OR (SELECT count(*) FROM public.inventory_stock_movements WHERE transfer_group_id=v_transfer_id
+         AND movement_type='transfer_in' AND quantity_delta=5 AND branch_id=v_branch_b) <> 1 THEN
+    RAISE EXCEPTION 'TEST FAILED: transfer did not create a balanced pair of ledger entries';
+  END IF;
+  IF (SELECT coalesce(sum(quantity_delta),0) FROM public.inventory_stock_movements
+      WHERE item_id=v_inventory_item AND branch_id=v_main_branch) <> 15
+     OR (SELECT coalesce(sum(quantity_delta),0) FROM public.inventory_stock_movements
+         WHERE item_id=v_inventory_item AND branch_id=v_branch_b) <> 5 THEN
+    RAISE EXCEPTION 'TEST FAILED: branch stock balances after transfer are incorrect';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('manager_transfers_stock_atomically','PASS');
+
+  BEGIN
+    PERFORM public.record_inventory_movement(v_workspace,v_inventory_item,v_main_branch,'adjustment',-16,'Invalid negative test adjustment');
+    RAISE EXCEPTION 'TEST FAILED: negative stock was permitted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'Adjustment would make stock negative' THEN
+      INSERT INTO pg_temp.rb_test_results VALUES ('inventory_prevents_negative_stock','PASS');
+    ELSE
+      RAISE;
+    END IF;
+  END;
+
+  IF has_table_privilege('authenticated','public.inventory_stock_movements','INSERT')
+     OR has_table_privilege('authenticated','public.inventory_stock_movements','UPDATE')
+     OR has_table_privilege('authenticated','public.inventory_stock_movements','DELETE') THEN
+    RAISE EXCEPTION 'TEST FAILED: authenticated has direct stock ledger write privileges';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('inventory_ledger_has_no_direct_client_writes','PASS');
+
+  -- Staff can read stock for their workspace, but cannot create catalogue or stock records.
+  PERFORM set_config('request.jwt.claim.sub', v_staff_a::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_staff_a,'role','authenticated','email','rb-staff-a-test@example.invalid')::text, true);
+  SELECT count(*) INTO v_visible FROM public.inventory_items WHERE id=v_inventory_item;
+  IF v_visible <> 1 THEN RAISE EXCEPTION 'TEST FAILED: staff cannot read inventory catalogue'; END IF;
+  SELECT count(*) INTO v_visible FROM public.inventory_stock_movements WHERE item_id=v_inventory_item;
+  IF v_visible <> 3 THEN RAISE EXCEPTION 'TEST FAILED: staff cannot read stock ledger'; END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('staff_reads_workspace_inventory','PASS');
+
+  BEGIN
+    PERFORM public.record_inventory_movement(v_workspace,v_inventory_item,v_main_branch,'receive',3,'Staff unauthorized delivery');
+    RAISE EXCEPTION 'TEST FAILED: staff recorded stock';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'Manager permission required' THEN
+      INSERT INTO pg_temp.rb_test_results VALUES ('staff_cannot_record_inventory_stock','PASS');
+    ELSE
+      RAISE;
+    END IF;
+  END;
+
+  BEGIN
+    INSERT INTO public.inventory_items(workspace_id,sku,name,category,unit,low_stock_threshold)
+    VALUES (v_workspace,'STAFF-UNAUTH','Unauthorized item','Test','unit',0);
+    RAISE EXCEPTION 'TEST FAILED: staff created inventory item';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'TEST FAILED: staff created inventory item' THEN RAISE; END IF;
+    INSERT INTO pg_temp.rb_test_results VALUES ('staff_cannot_create_inventory_item','PASS');
+  END;
 END;
 $test$;
 

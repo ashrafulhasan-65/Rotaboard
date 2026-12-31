@@ -34,13 +34,14 @@ The selection is workspace metadata for positioning and future templates. It doe
 - Currency selection stores the workspace's ISO currency code. It does not currently provide a complete locale-aware money-formatting layer or country-specific payroll/tax calculations.
 - Date and time display remains based on the app's existing browser formatting and workspace time-zone behavior; full country-specific locale handling is a future task.
 
-## Five implemented differentiating features
+## Six implemented differentiating features
 
 1. **Weekly scheduling and publication** — managers create, assign and publish shifts; the app checks overlapping shifts, approved leave and availability before saving.
 2. **Attendance and time clock** — staff can clock in/out; connected mode records attendance in Supabase and supports manager review.
 3. **Leave and availability workflows** — staff submit leave requests and set weekday availability; managers review leave decisions.
 4. **Shift cover and exchange requests** — staff request coverage or shift exchanges; managers review and decide requests.
 5. **Team operations and reporting** — staff roles, locations, audit history, schedule CSV/ICS export and estimated payroll CSV support daily administration.
+6. **Task & operations management** — managers create and assign tasks with priorities, deadlines and locations; staff update progress on tasks assigned to them. Connected mode uses Supabase RPCs and row-level security.
 
 Additional screens include the overview dashboard, staff directory, approvals, notifications, profiles, workspace settings, reports, location management and integration status.
 
@@ -65,8 +66,7 @@ The screenshots below show the current hospitality sample workspace. They are sa
 The following are roadmap items, not claims about the current build:
 
 1. **Industry templates** — department and job-role presets, shift patterns and operational checklists for each business profile.
-2. **Task and operations management** — recurring tasks, checklists, owners, deadlines and completion history.
-3. **Inventory foundations** — stock items, stock movements, low-stock alerts and supplier records for retail and grocery pilots.
+2. **Inventory foundations** — stock items, stock movements, low-stock alerts and supplier records for retail and grocery pilots.
 4. **Revenue and expense tracking** — basic operational totals and branch-level summaries, without claiming to replace a POS or accounting system.
 5. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
 6. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
@@ -84,7 +84,9 @@ The product will not attempt to become a full POS, accounting suite or unrestric
 - **External integrations are not active** in this release: Google, Microsoft, Slack, WhatsApp and push notification delivery.
 - **Invitation email is optional.** The included Supabase Edge Function needs buyer-owned Resend credentials and a verified sender domain. It is disabled by default.
 - **Multi-workspace switching is not enabled.** An authenticated account loads its active workspace membership.
-- **Industry selection is foundational metadata only.** Inventory, task management, POS, accounting and country-specific compliance are not yet implemented.
+- **Industry selection is foundational metadata only.** Inventory, POS, accounting and country-specific compliance are not yet implemented.
+- **Task management scope:** tasks support one assignee, one optional location, one optional deadline, four priorities and four statuses. Recurring schedules, checklists/subtasks, attachments and task comments are not yet implemented.
+- **Existing 16-table Supabase workspaces need the additive Task upgrade before cloud tasks can work.** Back up and verify the exact baseline, then apply `database/upgrade_tasks.sql`; do not rerun the fresh-project `database/schema.sql` against an existing workspace. No production database is changed by this PR.
 - **Static hosting is required.** There is no Node build step. Supabase JS is loaded from a pinned jsDelivr CDN release with SRI; the browser needs network access.
 
 ## Package structure
@@ -112,6 +114,7 @@ Rotaboard/
 │           └── overview-intro.js
 ├── database/
 │   ├── schema.sql
+│   ├── upgrade_tasks.sql
 │   ├── seed.sql
 │   ├── verify.sql
 │   └── tests/

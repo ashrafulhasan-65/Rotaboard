@@ -36,3 +36,8 @@ These SQL files were inspected and checked structurally by the Node test suite, 
 ## Scope
 
 This report records package-level checks only. It is not a Vibe96 audit result, a penetration test, or proof that a newly provisioned Supabase database has executed the SQL without error.
+
+
+## Task management branch validation note
+
+The `feature/task-operations` branch adds a seventeenth application table (`public.tasks`) and three protected task RPCs. The automated source-integrity and pgTAP suites are updated for this addition. This report is not evidence of a successful live Supabase migration; apply the schema only to a disposable project first, then execute the task workflow tests listed in `docs/manual-test-matrix.md`.

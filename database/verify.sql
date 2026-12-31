@@ -7,7 +7,7 @@ with expected_tables(name) as (
     ('branches'), ('shifts'), ('shift_requests'), ('notifications'),
     ('availability'), ('attendance_records'), ('leave_requests'),
     ('weekly_schedule_publications'), ('member_pay_rates'),
-    ('notification_preferences'), ('integration_connections'), ('audit_logs')
+    ('notification_preferences'), ('integration_connections'), ('audit_logs'), ('tasks')
 )
 select e.name as expected_table,
        (t.tablename is not null) as exists,

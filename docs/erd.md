@@ -41,3 +41,12 @@ erDiagram
 - `auth.uid()` identifies the caller. Self-owned insert defaults and RLS checks bind rows to that Auth identity.
 - Manager-only actions use role-aware RLS and protected database functions. Function execution grants are restricted to the roles that need each callable RPC; trigger-only functions are not client-callable.
 - `integration_connections` stores integration status/metadata only; this release does not store provider access tokens or implement external calendar/push delivery.
+
+
+## Tasks
+
+- `tasks.id` → `workspaces.id` (`workspace_id`, cascade delete)
+- `tasks.assigned_to` → `auth.users.id` (nullable; task can be unassigned)
+- `tasks.created_by` → `auth.users.id` (defaults to authenticated caller)
+- `tasks.branch_id` → `branches.id` (nullable; optional location)
+- Task reads are workspace/assignee scoped by RLS; manager mutations and assigned-user status changes are exposed only through SECURITY DEFINER RPCs with an empty search path.

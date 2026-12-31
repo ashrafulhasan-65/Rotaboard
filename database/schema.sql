@@ -294,9 +294,6 @@ create index if not exists tasks_workspace_status_due_idx on public.tasks(worksp
 create index if not exists tasks_assigned_to_workspace_idx on public.tasks(assigned_to, workspace_id);
 create index if not exists tasks_branch_id_idx on public.tasks(branch_id);
 create index if not exists tasks_created_by_idx on public.tasks(created_by);
-create trigger tasks_set_updated_at before update on public.tasks
-  for each row execute function public.set_updated_at();
-
 -- Foreign-key indexes: improve joins and parent-row delete/update checks.
 create index if not exists attendance_records_branch_id_idx on public.attendance_records(branch_id);
 create index if not exists attendance_records_shift_id_idx on public.attendance_records(shift_id);
@@ -335,6 +332,11 @@ begin
   return new;
 end;
 $$;
+drop trigger if exists tasks_set_updated_at on public.tasks;
+create trigger tasks_set_updated_at before update on public.tasks
+  for each row execute function public.set_updated_at();
+
+
 
 create or replace function private.is_workspace_member(p_workspace_id uuid)
 returns boolean

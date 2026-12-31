@@ -220,7 +220,8 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
 test('README includes five implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
   assert.match(readme, /Five implemented differentiating features/i);
-  const numbered = [...readme.matchAll(/^\d+\. \*\*/gm)];
+  const featureSection = readme.split('## Five implemented differentiating features')[1]?.split('\n## ')[0] || '';
+  const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
   assert.equal(numbered.length, 5);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
   assert.equal(new Set(shots.map(x => x[0])).size, 5);

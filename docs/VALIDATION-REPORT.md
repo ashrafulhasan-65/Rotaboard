@@ -6,9 +6,10 @@ Base: `feature/task-operations`
 
 ## Source and CI status
 
-- The prior successful run [52962100193](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52962100193) passed before the final configuration and additive-upgrade hardening commits.
-- The latest CI run must be checked again after those final commits.
-- JavaScript syntax and source-integrity checks are configured in GitHub Actions.
+- PR #1 source CI: [run 52997746466](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52997746466) — 25/25 tests passed.
+- PR #2 source CI: [run 52997904296](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52997904296) — 27/27 tests passed.
+- PR #4 source CI: [run 52997922415](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52997922415) — 29/29 tests passed.
+- JavaScript syntax validation passed on all three branches.
 - A green source CI run does not prove browser sign-in, hosted Supabase behavior or production readiness.
 
 ## Disposable Supabase database validation

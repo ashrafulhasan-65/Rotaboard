@@ -332,6 +332,54 @@ begin
   return new;
 end;
 $$;
+create or replace function public.guard_task_mutation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if tg_op = 'INSERT' then
+    if not private.is_workspace_manager(new.workspace_id) then
+      raise exception 'Manager permission required to create tasks';
+    end if;
+    if new.created_by is distinct from auth.uid() then
+      raise exception 'Task creator must match the signed-in user';
+    end if;
+  else
+    if new.workspace_id is distinct from old.workspace_id then
+      raise exception 'Tasks cannot be moved between workspaces';
+    end if;
+    if not private.is_workspace_manager(old.workspace_id) then
+      if old.assigned_to is distinct from auth.uid() then
+        raise exception 'You can update only tasks assigned to you';
+      end if;
+      if new.title is distinct from old.title
+        or new.description is distinct from old.description
+        or new.assigned_to is distinct from old.assigned_to
+        or new.branch_id is distinct from old.branch_id
+        or new.due_at is distinct from old.due_at
+        or new.priority is distinct from old.priority
+        or new.created_by is distinct from old.created_by then
+        raise exception 'Staff can update only task status';
+      end if;
+    end if;
+  end if;
+
+  if new.assigned_to is not null and not exists (
+    select 1 from public.workspace_members wm
+    where wm.workspace_id=new.workspace_id and wm.user_id=new.assigned_to and wm.status='active'
+  ) then raise exception 'Assignee must be an active workspace member'; end if;
+  if new.branch_id is not null and not exists (
+    select 1 from public.branches b
+    where b.id=new.branch_id and b.workspace_id=new.workspace_id and b.is_active
+  ) then raise exception 'Choose an active location in this workspace'; end if;
+  return new;
+end;
+$;
+
+drop trigger if exists tasks_guard_mutation on public.tasks;
+create trigger tasks_guard_mutation before insert or update on public.tasks
+  for each row execute function public.guard_task_mutation();
 drop trigger if exists tasks_set_updated_at on public.tasks;
 create trigger tasks_set_updated_at before update on public.tasks
   for each row execute function public.set_updated_at();
@@ -1581,8 +1629,11 @@ create policy tasks_insert_managers on public.tasks
   );
 drop policy if exists tasks_update_managers on public.tasks;
 create policy tasks_update_managers on public.tasks
-  for update to authenticated using (private.is_workspace_manager(workspace_id))
-  with check (private.is_workspace_manager(workspace_id));
+  for update to authenticated using (
+    private.is_workspace_manager(workspace_id) or assigned_to = (select auth.uid())
+  ) with check (
+    private.is_workspace_manager(workspace_id) or assigned_to = (select auth.uid())
+  );
 drop policy if exists tasks_delete_managers on public.tasks;
 create policy tasks_delete_managers on public.tasks
   for delete to authenticated using (private.is_workspace_manager(workspace_id));
@@ -1611,7 +1662,7 @@ create or replace function public.create_workspace_task(
   p_workspace_id uuid, p_title text, p_description text, p_assigned_to uuid,
   p_branch_id uuid, p_due_at timestamptz, p_priority text
 )
-returns uuid language plpgsql security definer set search_path = ''
+returns uuid language plpgsql security invoker set search_path = ''
 as $$
 declare v_task_id uuid;
 begin
@@ -1630,9 +1681,9 @@ begin
   if p_branch_id is not null and not exists (
     select 1 from public.branches b where b.id=p_branch_id and b.workspace_id=p_workspace_id and b.is_active
   ) then raise exception 'Choose an active location in this workspace'; end if;
-  insert into public.tasks(workspace_id,title,description,assigned_to,branch_id,due_at,priority,created_by)
+  insert into public.tasks(workspace_id,title,description,assigned_to,branch_id,due_at,priority)
   values (p_workspace_id,pg_catalog.btrim(p_title),nullif(pg_catalog.btrim(coalesce(p_description,'')), ''),
-    p_assigned_to,p_branch_id,p_due_at,coalesce(p_priority,'normal'),auth.uid())
+    p_assigned_to,p_branch_id,p_due_at,coalesce(p_priority,'normal'))
   returning id into v_task_id;
   return v_task_id;
 end;
@@ -1642,7 +1693,7 @@ create or replace function public.update_workspace_task(
   p_task_id uuid, p_title text, p_description text, p_assigned_to uuid,
   p_branch_id uuid, p_due_at timestamptz, p_priority text, p_status text
 )
-returns void language plpgsql security definer set search_path = ''
+returns void language plpgsql security invoker set search_path = ''
 as $$
 declare v_workspace_id uuid;
 begin
@@ -1758,7 +1809,9 @@ grant update (schedule_updates, request_updates, shift_reminders, weekly_summary
 grant select on public.integration_connections to authenticated;
 grant select on public.audit_logs to authenticated;
 grant select on public.tasks to authenticated;
-revoke insert, update, delete on public.tasks from authenticated;
+revoke delete on public.tasks from authenticated;
+grant insert (workspace_id, title, description, assigned_to, branch_id, due_at, priority) on public.tasks to authenticated;
+grant update (title, description, assigned_to, branch_id, due_at, priority, status) on public.tasks to authenticated;
 grant select on public.member_pay_rates to authenticated;
 revoke insert on public.member_pay_rates from authenticated;
 grant insert (workspace_id, user_id, hourly_rate, currency_code) on public.member_pay_rates to authenticated;
@@ -1775,6 +1828,7 @@ revoke all on function public.guard_shift_assignment() from public, anon, authen
 revoke all on function public.guard_workspace_member_admin_change() from public, anon, authenticated;
 revoke all on function public.notify_managers_of_leave_request() from public, anon, authenticated;
 revoke all on function public.write_workspace_audit_log() from public, anon, authenticated;
+revoke all on function public.guard_task_mutation() from public, anon, authenticated;
 revoke all on function public.create_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text) from public, anon;
 revoke all on function public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text) from public, anon;
 revoke all on function public.update_my_task_status(uuid,text) from public, anon;

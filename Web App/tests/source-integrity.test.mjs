@@ -21,7 +21,7 @@ const expectedTables = [
   'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
   'shift_requests','notifications','availability','attendance_records','leave_requests',
   'weekly_schedule_publications','member_pay_rates','notification_preferences',
-  'integration_connections','audit_logs'
+  'integration_connections','audit_logs','tasks'
 ];
 
 const applicationScripts = [
@@ -217,12 +217,12 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
   assert.match(setup, /config\.example\.js/);
 });
 
-test('README includes five implemented feature groups and five real screenshots', () => {
+test('README includes six implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
-  assert.match(readme, /Five implemented differentiating features/i);
+  assert.match(readme, /Six implemented differentiating features/i);
   const featureSection = readme.split('## Five implemented differentiating features')[1]?.split('\n## ')[0] || '';
   const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
-  assert.equal(numbered.length, 5);
+  assert.equal(numbered.length, 6);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
   assert.equal(new Set(shots.map(x => x[0])).size, 5);
   for (const shot of shots) assert.ok(fs.existsSync(path.join(projectRoot, shot[0])));
@@ -321,4 +321,18 @@ test('product documentation distinguishes current workforce features from future
   assert.match(readme, /Inventory foundations/);
   assert.match(readme, /Task and operations management/);
   assert.match(readme, /not claims about the current build/);
+});
+
+test('task operations have role-scoped UI and secure Supabase RPC paths', () => {
+  assert.match(app, /function tasksPage\(/);
+  assert.match(app, /function createTaskModal\(/);
+  assert.match(app, /function rbSaveTask\(/);
+  assert.match(app, /sb\.from\('tasks'\)/);
+  assert.match(app, /sb\.rpc\('create_workspace_task'/);
+  assert.match(app, /sb\.rpc\('update_workspace_task'/);
+  assert.match(app, /sb\.rpc\('update_my_task_status'/);
+  assert.match(app, /tasks_read_assigned_or_managers/);
+  assert.match(schema, /create table if not exists public\.tasks/);
+  assert.match(schema, /private\.is_workspace_manager\(p_workspace_id\)/);
+  assert.match(schema, /v_assigned_to is distinct from auth\.uid\(\)/);
 });

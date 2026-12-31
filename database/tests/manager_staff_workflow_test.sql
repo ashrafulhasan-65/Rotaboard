@@ -281,6 +281,9 @@ BEGIN
     (SELECT id FROM public.leave_requests WHERE workspace_id=v_workspace AND user_id=v_staff_a ORDER BY created_at DESC LIMIT 1),
     true,'Test leave approved'
   );
+  -- Read the employee notification as the employee; manager RLS cannot read it.
+  PERFORM set_config('request.jwt.claim.sub', v_staff_a::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_staff_a,'role','authenticated','email','rb-staff-a-test@example.invalid')::text, true);
   IF NOT EXISTS (SELECT 1 FROM public.leave_requests WHERE workspace_id=v_workspace AND user_id=v_staff_a AND status='approved') THEN
     RAISE EXCEPTION 'TEST FAILED: leave request was not approved';
   END IF;

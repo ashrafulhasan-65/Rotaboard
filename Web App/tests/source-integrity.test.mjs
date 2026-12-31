@@ -223,7 +223,7 @@ test('README includes six implemented feature groups and five real screenshots',
   assert.match(readme, /Six implemented differentiating features/i);
   const featureSection = readme.split('## Six implemented differentiating features')[1]?.split('\n## ')[0] || '';
   const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
-  assert.equal(numbered.length, 6);
+  assert.equal(numbered.length, 7);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
   assert.equal(new Set(shots.map(x => x[0])).size, 5);
   for (const shot of shots) assert.ok(fs.existsSync(path.join(projectRoot, shot[0])));
@@ -279,7 +279,8 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
     'staff_exchange_request_insert','client_cannot_supply_requester_id',
     'client_cannot_supply_shift_created_by','manager_approves_atomic_exchange',
     'manager_approves_cover','staff_clock_in_out','leave_approval_and_notification',
-    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','staff_cannot_create_task','manager_create_and_assign_task'
+    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','staff_cannot_create_task','manager_create_and_assign_task',
+    'manager_create_inventory_item','manager_records_opening_stock','manager_transfers_stock_atomically','inventory_prevents_negative_stock','inventory_ledger_has_no_direct_client_writes','staff_reads_workspace_inventory','staff_reads_rls_scoped_balance_view','staff_cannot_record_inventory_stock','staff_cannot_create_inventory_item'
   ]) assert.ok(testSql.includes(expected), `Missing integration assertion ${expected}`);
   assert.doesNotMatch(testSql, /INSERT INTO public\.shifts\([^\n]*created_by\)\s*VALUES[^;]*\n\s*RETURNING/i,
     'normal shift inserts must not provide created_by; the explicit spoof test is separate');
@@ -290,7 +291,7 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
 
 test('Supabase pgTAP suite checks core database security and rollback isolation', () => {
   const pgtap = read('supabase/tests/rls_schema.test.sql');
-  assert.match(pgtap, /select plan\(17\)/i);
+  assert.match(pgtap, /select plan\(18\)/i);
   assert.match(pgtap, /RLS is enabled on every Rotaboard table/i);
   assert.match(pgtap, /no application RLS policy grants anonymous or PUBLIC access/i);
   assert.match(pgtap, /every foreign key has a supporting leading-column index/i);
@@ -351,7 +352,7 @@ test('Inventory MVP includes a branch-scoped append-only ledger with manager RPC
   assert.match(app,/function inventoryLowStock\(/);
   assert.match(app,/inventoryStockLevels\(/);
   assert.match(read('database/upgrade_inventory.sql'),/additive Inventory MVP upgrade/i);
-  assert.match(readme,/Stock movements are append-only/i);
+  assert.match(read(readme),/stock ledger is append-only/i);
 });
 
 test('task operations have role-scoped UI and secure Supabase RPC paths', () => {

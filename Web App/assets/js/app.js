@@ -880,8 +880,9 @@ async function rbSaveTask(data){
  const title=String(data.title||'').trim();
  if(title.length<3||title.length>160)throw new Error('Task title must be 3 to 160 characters.');
  const assignedTo=data.assignedTo||null, branchId=data.branchId||null;
- const dueAt=data.dueAt?new Date(data.dueAt).toISOString():null;
- if(data.dueAt&&!Number.isFinite(new Date(data.dueAt).getTime()))throw new Error('Choose a valid deadline.');
+ const dueDate=data.dueAt?new Date(data.dueAt):null;
+ if(dueDate&&!Number.isFinite(dueDate.getTime()))throw new Error('Choose a valid deadline.');
+ const dueAt=dueDate?dueDate.toISOString():null;
  const args={p_title:title,p_description:String(data.description||'').trim(),p_assigned_to:assignedTo,p_branch_id:branchId,p_due_at:dueAt,p_priority:data.priority||'normal'};
  let response;
  if(data.taskId){
@@ -907,7 +908,6 @@ async function rbHandleCloudForm(form) {
   const data = Object.fromEntries(new FormData(form).entries());
   const id = form.id;
   if (id === 'shiftForm') return rbSaveShift(data);
-  if (id === 'taskForm') return rbSaveTask(data);
   if (id === 'taskForm') return rbSaveTask(data);
   if (id === 'requestForm') return rbSaveRequest(data);
   if (id === 'leaveForm') return rbSaveLeave(data);

@@ -1759,7 +1759,6 @@ grant select on public.integration_connections to authenticated;
 grant select on public.audit_logs to authenticated;
 grant select on public.tasks to authenticated;
 revoke insert, update, delete on public.tasks from authenticated;
-grant insert (workspace_id, title, description, assigned_to, branch_id, due_at, priority) on public.tasks to authenticated;
 grant select on public.member_pay_rates to authenticated;
 revoke insert on public.member_pay_rates from authenticated;
 grant insert (workspace_id, user_id, hourly_rate, currency_code) on public.member_pay_rates to authenticated;

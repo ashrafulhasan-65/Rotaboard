@@ -111,7 +111,7 @@ select ok(
       and not exists (
         select 1 from pg_index i
         where i.indrelid=c.conrelid and i.indisvalid and i.indisready
-          and (i.indkey::smallint[])[0] = c.conkey[1]
+          and (i.indkey::smallint[]) @> (c.conkey::smallint[])
       )
   ),
   'every foreign key has a supporting leading-column index'

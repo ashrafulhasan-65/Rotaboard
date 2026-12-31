@@ -66,7 +66,7 @@ The screenshots below show the current hospitality sample workspace. They are sa
 The following are roadmap items, not claims about the current build:
 
 1. **Industry templates** — department and job-role presets, shift patterns and operational checklists for each business profile.
-2. **Inventory foundations** — stock items, stock movements, low-stock alerts and supplier records for retail and grocery pilots.
+3. **Inventory foundations** — stock items, stock movements, low-stock alerts and supplier records for retail and grocery pilots.
 4. **Revenue and expense tracking** — basic operational totals and branch-level summaries, without claiming to replace a POS or accounting system.
 5. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
 6. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
@@ -74,6 +74,10 @@ The following are roadmap items, not claims about the current build:
 8. **Billing and subscriptions** — plan limits, trials, billing history and a payment provider after market validation.
 
 The product will not attempt to become a full POS, accounting suite or unrestricted CRM in the first expansion phase.
+
+## Implementation roadmap
+
+See [`docs/IMPLEMENTATION-ROADMAP.md`](docs/IMPLEMENTATION-ROADMAP.md) for release gates, database migration requirements, acceptance testing and the next Inventory MVP scope. The roadmap separates source-level CI from live database and browser verification.
 
 ## Scope and limitations
 

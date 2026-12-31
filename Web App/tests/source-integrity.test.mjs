@@ -277,7 +277,7 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
     'staff_exchange_request_insert','client_cannot_supply_requester_id',
     'client_cannot_supply_shift_created_by','manager_approves_atomic_exchange',
     'manager_approves_cover','staff_clock_in_out','leave_approval_and_notification',
-    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','manager_create_and_assign_task'
+    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','staff_cannot_create_task','manager_create_and_assign_task'
   ]) assert.ok(testSql.includes(expected), `Missing integration assertion ${expected}`);
   assert.doesNotMatch(testSql, /INSERT INTO public\.shifts\([^\n]*created_by\)\s*VALUES[^;]*\n\s*RETURNING/i,
     'normal shift inserts must not provide created_by; the explicit spoof test is separate');

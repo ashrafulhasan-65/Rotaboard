@@ -1,34 +1,52 @@
-# Rotaboard — Café Workforce Operations
+# Rotaboard — Business Operations Platform
 
-**Marketplace source release:** 1.0.2  
-**Application build included:** 0.2.9  
-**Category:** Hospitality & Travel  
+**Marketplace source release:** 1.0.2 (existing package baseline)  
+**Development branch:** Global business platform foundation  
+**Category:** Business Operations / Workforce Management  
 **Application type:** Responsive static web application with a buyer-owned Supabase backend
 
 ## Product overview
 
-Rotaboard is a workforce coordination web app for independent cafés, small restaurants and hospitality teams. It brings weekly shift planning, staff attendance, leave requests, availability and shift-cover workflows into one place.
+Rotaboard is an English-first workforce operations platform for businesses with hourly and frontline teams. It is designed around a shared operational core: staff scheduling, shift coverage, attendance, leave, availability, location management and workforce reporting.
 
-The application is a single-page HTML/CSS/JavaScript frontend with separated HTML, CSS, configuration loading, application logic and overview animation source files. Authentication and shared team data are provided by the buyer's own Supabase project. Self-owned inserts derive their user identity from `auth.uid()` defaults and are enforced by Row Level Security. No custom application server or paid AI service is required by the frontend.
+The product is being broadened beyond cafés to support retail stores, supermarkets and grocery businesses, restaurants, hospitality, warehouses and service businesses. The current release establishes industry-neutral workspace onboarding and regional workspace settings. Industry selection does **not** mean every industry-specific workflow is already implemented.
 
-## Intended users
+The application is a single-page HTML/CSS/JavaScript frontend. Authentication and shared team data are provided by the business owner's own Supabase project. No custom application server or paid AI service is required by the frontend.
 
-- Café owners and workspace administrators
-- Café and restaurant managers
-- Baristas, cashiers and service staff
-- Small hospitality teams replacing spreadsheets and scattered shift messages
+## Supported business profiles
 
-## Five implemented differentiating features
+Workspace setup currently offers these business profiles:
+
+- Retail store
+- Supermarket / grocery
+- Restaurant / café
+- Hospitality / hotel
+- Warehouse / logistics
+- Service business
+
+The selection is workspace metadata for positioning and future templates. It does not yet automatically create industry-specific departments, job roles, inventory rules or task checklists.
+
+## Language and regional settings
+
+- **Application interface:** English only.
+- **Workspace time zone:** selected during onboarding and editable in workspace settings.
+- **Workspace currency:** USD, GBP, EUR, BDT, INR or PKR can be selected during onboarding and changed in workspace settings.
+- Currency selection stores the workspace's ISO currency code. It does not currently provide a complete locale-aware money-formatting layer or country-specific payroll/tax calculations.
+- Date and time display remains based on the app's existing browser formatting and workspace time-zone behavior; full country-specific locale handling is a future task.
+
+## Current workforce features
 
 1. **Weekly scheduling and publication** — managers create, assign and publish shifts; the app checks overlapping shifts, approved leave and availability before saving.
 2. **Attendance and time clock** — staff can clock in/out; connected mode records attendance in Supabase and supports manager review.
 3. **Leave and availability workflows** — staff submit leave requests and set weekday availability; managers review leave decisions.
 4. **Shift cover and exchange requests** — staff request coverage or shift exchanges; managers review and decide requests.
-5. **Team operations and reporting** — staff roles, branches, audit history, schedule CSV/ICS export and estimated payroll CSV help with daily administration.
+5. **Team operations and reporting** — staff roles, locations, audit history, schedule CSV/ICS export and estimated payroll CSV support daily administration.
+
+Additional screens include the overview dashboard, staff directory, approvals, notifications, profiles, workspace settings, reports, location management and integration status.
 
 ## Product screenshots
 
-These are genuine Rotaboard application-screen captures included because the Vibe96 source-submission checklist asks for screenshots in the README. They are documentation images, not QA or before/after test media.
+The screenshots below show the current hospitality sample workspace. They are sample/demo content, not evidence that every industry-specific workflow is complete.
 
 | Overview dashboard | Weekly schedule |
 |---|---|
@@ -42,19 +60,31 @@ These are genuine Rotaboard application-screen captures included because the Vib
 
 ![Rotaboard reports and payroll](docs/screenshots/05-reports-payroll.webp)
 
-## Additional modules
+## Planned product expansion
 
-Overview dashboard, staff directory, approvals, notifications, profiles, workspace settings, reports, branch management and integration status screens.
+The following are roadmap items, not claims about the current build:
+
+1. **Industry templates** — department and job-role presets, shift patterns and operational checklists for each business profile.
+2. **Task and operations management** — recurring tasks, checklists, owners, deadlines and completion history.
+3. **Inventory foundations** — stock items, stock movements, low-stock alerts and supplier records for retail and grocery pilots.
+4. **Revenue and expense tracking** — basic operational totals and branch-level summaries, without claiming to replace a POS or accounting system.
+5. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
+6. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
+7. **Global readiness** — complete currency formatting, locale-aware date handling, country-specific payroll boundaries and regional subscription pricing.
+8. **Billing and subscriptions** — plan limits, trials, billing history and a payment provider after market validation.
+
+The product will not attempt to become a full POS, accounting suite or unrestricted CRM in the first expansion phase.
 
 ## Scope and limitations
 
-- **Local demo mode is browser-local only.** On the sign-in screen, use the built-in Manager demo or Staff demo buttons; sample data is stored in that browser and is not shared between devices. This is a UI walkthrough, not an RLS-protected shared demo account.
-- **Connected mode requires buyer-owned Supabase setup.** The source archive does not contain a live Supabase URL, key, or pre-created demo Auth account. For a Supabase-backed Vibe96 demo, create a dedicated Auth user in a seller-controlled project and run the optional `database/seed.sql` with that user UUID.
+- **Local demo mode is browser-local only.** The built-in Manager demo and Staff demo use sample data stored in that browser. This is a UI walkthrough, not a shared, RLS-protected demo account.
+- **Connected mode requires buyer-owned Supabase setup.** The source archive does not contain a live Supabase URL, key or pre-created demo Auth account.
 - **Payroll is an estimate/export.** It does not calculate taxes or statutory deductions, make bank payments, or replace a payroll provider.
-- **Calendar support is export-only.** Published shifts can be exported as `.ics`; automatic Google/Microsoft calendar synchronization is not implemented.
+- **Calendar support is export-only.** Published shifts can be exported as .ics; automatic Google/Microsoft calendar synchronization is not implemented.
 - **External integrations are not active** in this release: Google, Microsoft, Slack, WhatsApp and push notification delivery.
 - **Invitation email is optional.** The included Supabase Edge Function needs buyer-owned Resend credentials and a verified sender domain. It is disabled by default.
 - **Multi-workspace switching is not enabled.** An authenticated account loads its active workspace membership.
+- **Industry selection is foundational metadata only.** Inventory, task management, POS, accounting and country-specific compliance are not yet implemented.
 - **Static hosting is required.** There is no Node build step. Supabase JS is loaded from a pinned jsDelivr CDN release with SRI; the browser needs network access.
 
 ## Package structure
@@ -66,7 +96,6 @@ Rotaboard/
 ├── CLAUDE.md
 ├── CHANGELOG.md
 ├── LICENSE-NOTE.md
-├── .gitignore
 ├── Web App/
 │   ├── index.html
 │   ├── config.example.js
@@ -116,9 +145,10 @@ The web app has no bundling/build step. A zero-dependency Node test harness is i
 cd "Web App"
 npm ci
 npm test
+npm run check
 ```
 
-The 23 Node checks validate JavaScript syntax, pinned CDN/SRI metadata, local asset references, configuration placeholders, least-privilege table grants, RLS/policy structure, authenticated RPC guards, FK indexes and buyer documentation. They are static source checks; the buyer must still run the SQL test suite on a fresh disposable Supabase database.
+Static checks do not replace real Supabase signup, owner/manager/staff, RLS-isolation and browser workflow tests. The buyer must run the SQL test suite on a fresh disposable Supabase database.
 
 ## Dependency
 
@@ -128,4 +158,4 @@ The app loads `@supabase/supabase-js` **2.120.0** from jsDelivr using an exact v
 
 - `database/verify.sql` — read-only schema/RLS/index and effective grant verification.
 - `database/tests/manager_staff_workflow_test.sql` — transactional manager/staff integration test for a disposable Supabase project; creates synthetic Auth users and rolls all test records back.
-- `Web App/tests/source-integrity.test.mjs` — 23 dependency, source, grants, policy and documentation checks.
+- `Web App/tests/source-integrity.test.mjs` — dependency, source, grants, policy and documentation checks.

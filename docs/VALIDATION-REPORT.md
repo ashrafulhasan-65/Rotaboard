@@ -10,6 +10,7 @@ Base: `feature/task-operations`
 - PR #2 source CI: [run 52997904296](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52997904296) — 27/27 tests passed.
 - PR #4 source CI: [run 52997922415](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52997922415) — 29/29 tests passed.
 - JavaScript syntax validation passed on all three branches.
+- Vercel preview for `feature/inventory-mvp` is Ready: https://rotaboard-git-feature-inventory-mvp-aranimemove-3762.vercel.app. The deployed runtime code includes the buyer-local config loader and Inventory UI; subsequent branch updates were documentation/test hardening.
 - A green source CI run does not prove browser sign-in, hosted Supabase behavior or production readiness.
 
 ## Disposable Supabase database validation

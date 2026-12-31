@@ -491,12 +491,15 @@ async function enterCloud(user) {
   if (pending) {
     try {
       if (pending.type === 'workspace') {
-        const {error} = await sb.rpc('create_workspace', {
+        const {data:workspaceId,error} = await sb.rpc('create_workspace', {
           p_name: pending.name,
           p_timezone: pending.timezone || 'Asia/Dhaka',
-          p_currency_code: pending.currency_code || 'BDT'
+          p_currency_code: pending.currencyCode || 'USD'
         });
         if (error) throw error;
+        const {error:industryError} = await sb.from('workspaces')
+          .update({industry:pending.industry || 'Other'}).eq('id',workspaceId);
+        if (industryError) throw industryError;
       } else if (pending.type === 'invite') {
         const {error} = await sb.rpc('accept_workspace_invite', {p_code: pending.code});
         if (error) throw error;

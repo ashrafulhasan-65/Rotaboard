@@ -194,7 +194,7 @@ test('foreign keys have supporting indexes for common lookup columns', () => {
     ['weekly_schedule_publications','published_by'],['workspace_invites','created_by'],['workspaces','created_by'],
     ['inventory_items','created_by'],['inventory_stock_movements','item_id'],['inventory_stock_movements','branch_id'],['inventory_stock_movements','created_by']
   ]) {
-    assert.match(schema, new RegExp(`create index if not exists ${table}_${column}_idx\\s+on public\\.${table}\\s*\\(${column}\\)`, 'i'), `${table}.${column}`);
+    assert.match(schema, new RegExp(`create index if not exists ${table}_${column}_idx\\s+on public\\.${table}\\s*\\(\\s*${column}(?:\\s*,[^)]*)?\\s*\\)`, 'i'), `${table}.${column}`);
   }
 });
 

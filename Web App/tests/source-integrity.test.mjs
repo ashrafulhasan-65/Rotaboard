@@ -194,7 +194,7 @@ test('foreign keys have supporting indexes for common lookup columns', () => {
     ['weekly_schedule_publications','published_by'],['workspace_invites','created_by'],['workspaces','created_by'],
     ['inventory_items','created_by'],['inventory_stock_movements','item_id'],['inventory_stock_movements','branch_id'],['inventory_stock_movements','created_by']
   ]) {
-    assert.match(schema, new RegExp(`create index if not exists ${table}_${column}_idx on public\\.${table}\\s*\\(${column}\\)`, 'i'), `${table}.${column}`);
+    assert.match(schema, new RegExp(`create index if not exists ${table}_${column}_idx\\s+on public\\.${table}\\s*\\(${column}\\)`, 'i'), `${table}.${column}`);
   }
 });
 
@@ -218,10 +218,10 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
   assert.match(setup, /config\.example\.js/);
 });
 
-test('README includes six implemented feature groups and five real screenshots', () => {
+test('README includes seven implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
-  assert.match(readme, /Six implemented differentiating features/i);
-  const featureSection = readme.split('## Six implemented differentiating features')[1]?.split('\n## ')[0] || '';
+  assert.match(readme, /Seven implemented differentiating features/i);
+  const featureSection = readme.split('## Seven implemented differentiating features')[1]?.split('\n## ')[0] || '';
   const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
   assert.equal(numbered.length, 7);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];

@@ -1,6 +1,6 @@
 # Database and Row Level Security notes
 
-`database/schema.sql` is the authoritative fresh-project schema. It defines 16 application tables and enables Row Level Security (RLS) on each of them.
+`database/schema.sql` is the authoritative fresh-project schema. It defines 17 application tables and enables Row Level Security (RLS) on each of them.
 
 ## Tables
 
@@ -22,13 +22,14 @@
 | `notification_preferences` | Per-user notification settings | User manages own settings |
 | `integration_connections` | Integration metadata only | Managers read; no provider tokens stored here |
 | `audit_logs` | Workspace audit history | Managers read |
+| `tasks` | Assigned operational work with deadlines, priorities and status | Managers see all workspace tasks; staff see only tasks assigned to them; mutations use protected RPCs |
 
 ## Security model
 
 - User identity comes from Supabase Auth (`auth.uid()`). The profile trigger creates/maintains an app profile for new Auth users.
 - Workspace membership and role checks are centralized in `private.is_workspace_member` and `private.is_workspace_manager`. Keep the `private` schema outside Supabase API exposed schemas; authenticated users receive schema usage and EXECUTE only so RLS policies can evaluate membership.
-- Sensitive operations use narrowly granted `SECURITY DEFINER` RPC functions with `search_path = ''` and explicit `auth.uid()` plus role/ownership checks, including workspace creation, invite creation/acceptance, shift-request decisions, leave decisions, time clock actions and weekly schedule publication. Trigger-only functions are not executable by API roles.
-- RLS is enabled on all 16 app tables. Storage policies restrict avatar files to the expected user-id folder and workspace visibility rules.
+- Sensitive operations use narrowly granted `SECURITY DEFINER` RPC functions with `search_path = ''` and explicit `auth.uid()` plus role/ownership checks, including workspace creation, invite creation/acceptance, shift-request decisions, leave decisions, time clock actions and weekly schedule publication. Task mutations use SECURITY INVOKER RPCs, RLS and a trigger that limits staff to status-only updates. Trigger-only functions are not executable by API roles.
+- RLS is enabled on all 17 app tables. Storage policies restrict avatar files to the expected user-id folder and workspace visibility rules.
 - The browser must use only a publishable/anon key. A service-role or secret key must never be placed in frontend code.
 - `integration_connections` stores connection metadata only. OAuth tokens must be held in a trusted server-side secret store if integrations are implemented later.
 
@@ -52,11 +53,11 @@ The schema adds indexes to every foreign-key lookup reported as unindexed by the
 
 ## Verification and test scope
 
-The source package includes three complementary checks:
+Task RPCs deliberately use SECURITY INVOKER rather than bypassing RLS. Column grants permit the required fields; the task mutation trigger blocks non-manager changes to task metadata, and RLS limits staff to tasks assigned to their own Auth user.\n\nThe source package includes three complementary checks:
 
 - `Web App/tests/source-integrity.test.mjs` checks source completeness, CDN pin/SRI, placeholder-only config, RLS coverage, policy conditions, narrow actor-column grants, RPC guard patterns and supporting FK indexes.
 - `database/verify.sql` is a read-only query set for a freshly installed Supabase project.
-- `supabase/tests/rls_schema.test.sql` is a pgTAP suite for `supabase test db`; it validates 16-table RLS coverage, policy scope, UPDATE checks, foreign-key indexes, function search paths and RPC grants.
+- `supabase/tests/rls_schema.test.sql` is a pgTAP suite for `supabase test db`; it validates 17-table RLS coverage, policy scope, UPDATE checks, foreign-key indexes, function search paths and RPC grants.
 - `database/tests/manager_staff_workflow_test.sql` is a transactional integration test for a **disposable** Supabase project. It creates synthetic Auth users, tests manager/staff workflows and cross-workspace isolation, prints its result set, then rolls back all inserted users and rows.
 
 The test file must not be run against a production database. It uses direct inserts into `auth.users` for test fixtures and requires a database-admin connection. The static source tests do not prove a new database has been provisioned; before real employee data is entered, run the integration test on a separate test project.

@@ -21,7 +21,7 @@ const expectedTables = [
   'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
   'shift_requests','notifications','availability','attendance_records','leave_requests',
   'weekly_schedule_publications','member_pay_rates','notification_preferences',
-  'integration_connections','audit_logs'
+  'integration_connections','audit_logs','tasks'
 ];
 
 const applicationScripts = [
@@ -97,7 +97,7 @@ test('all local HTML and CSS dependencies resolve', () => {
   assert.ok(fs.existsSync(path.join(webRoot, 'assets', 'cafe-atmosphere.webp')));
 });
 
-test('schema creates all 16 documented application tables', () => {
+test('schema creates all 17 documented application tables', () => {
   const created = [...schema.matchAll(/create table if not exists public\.([a-z_]+)/gi)].map(m => m[1]);
   assert.deepEqual(created.sort(), [...expectedTables].sort());
 });
@@ -200,6 +200,21 @@ test('foreign keys have supporting indexes for common lookup columns', () => {
   }
 });
 
+test('Task Operations includes a safe additive upgrade from the 16-table baseline', () => {
+  const upgrade = read('database/upgrade_tasks.sql');
+  assert.match(upgrade, /additive upgrade/i);
+  assert.match(upgrade, /create table if not exists public\.tasks/i);
+  assert.match(upgrade, /alter table public\.tasks enable row level security/i);
+  assert.match(upgrade, /create policy tasks_read_assigned_or_managers/i);
+  assert.match(upgrade, /create policy tasks_insert_managers/i);
+  assert.match(upgrade, /create or replace function public\.create_workspace_task/i);
+  assert.match(upgrade, /create or replace function public\.update_workspace_task/i);
+  assert.match(upgrade, /create or replace function public\.update_my_task_status/i);
+  assert.equal((upgrade.match(/security invoker/gi) || []).length, 3);
+  assert.match(upgrade, /revoke delete on public\.tasks from authenticated/i);
+  assert.doesNotMatch(upgrade, /revoke all privileges on all tables in schema public/i);
+});
+
 test('role checks are present in frontend write paths as well as database policies', () => {
   assert.match(app, /async function rbSaveShift\(data\)\s*\{\s*rbNeedCloud\(\);\s*if\s*\(!isManager\(\)\)/);
   assert.match(app, /if \(id === 'branchForm'\)\s*\{\s*rbNeedCloud\(\);\s*if\s*\(!isManager\(\)\)/);
@@ -220,12 +235,12 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
   assert.match(setup, /config\.example\.js/);
 });
 
-test('README includes five implemented feature groups and five real screenshots', () => {
+test('README includes six implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
-  assert.match(readme, /Five implemented differentiating features/i);
-  const featureSection = readme.split('## Five implemented differentiating features')[1]?.split('\n## ')[0] || '';
+  assert.match(readme, /Six implemented differentiating features/i);
+  const featureSection = readme.split('## Six implemented differentiating features')[1]?.split('\n## ')[0] || '';
   const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
-  assert.equal(numbered.length, 5);
+  assert.equal(numbered.length, 6);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
   assert.equal(new Set(shots.map(x => x[0])).size, 5);
   for (const shot of shots) assert.ok(fs.existsSync(path.join(projectRoot, shot[0])));
@@ -280,7 +295,7 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
     'staff_exchange_request_insert','client_cannot_supply_requester_id',
     'client_cannot_supply_shift_created_by','manager_approves_atomic_exchange',
     'manager_approves_cover','staff_clock_in_out','leave_approval_and_notification',
-    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation'
+    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','staff_cannot_create_task','manager_create_and_assign_task'
   ]) assert.ok(testSql.includes(expected), `Missing integration assertion ${expected}`);
   assert.doesNotMatch(testSql, /INSERT INTO public\.shifts\([^\n]*created_by\)\s*VALUES[^;]*\n\s*RETURNING/i,
     'normal shift inserts must not provide created_by; the explicit spoof test is separate');
@@ -291,7 +306,7 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
 
 test('Supabase pgTAP suite checks core database security and rollback isolation', () => {
   const pgtap = read('supabase/tests/rls_schema.test.sql');
-  assert.match(pgtap, /select plan\(12\)/i);
+  assert.match(pgtap, /select plan\(13\)/i);
   assert.match(pgtap, /RLS is enabled on every Rotaboard table/i);
   assert.match(pgtap, /no application RLS policy grants anonymous or PUBLIC access/i);
   assert.match(pgtap, /every foreign key has a supporting leading-column index/i);
@@ -322,6 +337,23 @@ test('product documentation distinguishes current workforce features from future
   assert.match(readme, /English only/);
   assert.match(readme, /Industry selection is foundational metadata only/);
   assert.match(readme, /Inventory foundations/);
-  assert.match(readme, /Task and operations management/);
+  assert.match(readme, /Task management scope/);
   assert.match(readme, /not claims about the current build/);
+});
+
+test('task operations have role-scoped UI and secure Supabase RPC paths', () => {
+  assert.match(app, /function tasksPage\(/);
+  assert.match(app, /function createTaskModal\(/);
+  assert.match(app, /function rbSaveTask\(/);
+  assert.match(app, /sb\.from\('tasks'\)/);
+  assert.match(app, /sb\.rpc\('create_workspace_task'/);
+  assert.match(app, /sb\.rpc\('update_workspace_task'/);
+  assert.match(app, /sb\.rpc\('update_my_task_status'/);
+  assert.match(schema, /tasks_read_assigned_or_managers/);
+  assert.match(schema, /create table if not exists public\.tasks/);
+  assert.match(schema, /private\.is_workspace_manager\(p_workspace_id\)/);
+  assert.match(schema, /create or replace function public\.create_workspace_task[\s\S]*?security invoker/i);
+  assert.match(schema, /create or replace function public\.update_workspace_task[\s\S]*?security invoker/i);
+  assert.match(schema, /create or replace function public\.update_my_task_status[\s\S]*?security invoker/i);
+  assert.match(schema, /v_assigned_to is distinct from auth\.uid\(\)/);
 });

@@ -1,7 +1,7 @@
 -- PostgreSQL/pgTAP structural and privilege checks for Rotaboard.
 -- Run after database/schema.sql with: supabase test db
 begin;
-select plan(12);
+select plan(13);
 
 select is(
   (select count(*)::int
@@ -11,10 +11,10 @@ select is(
        'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
        'shift_requests','notifications','availability','attendance_records','leave_requests',
        'weekly_schedule_publications','member_pay_rates','notification_preferences',
-       'integration_connections','audit_logs'
+       'integration_connections','audit_logs','tasks'
      )),
-  16,
-  'all 16 documented Rotaboard tables exist'
+  17,
+  'all 17 documented Rotaboard tables exist'
 );
 
 select is(
@@ -25,9 +25,9 @@ select is(
        'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
        'shift_requests','notifications','availability','attendance_records','leave_requests',
        'weekly_schedule_publications','member_pay_rates','notification_preferences',
-       'integration_connections','audit_logs'
+       'integration_connections','audit_logs','tasks'
      ) and rowsecurity),
-  16,
+  17,
   'RLS is enabled on every Rotaboard table'
 );
 
@@ -39,6 +39,23 @@ select ok(
   ),
   'no application RLS policy grants anonymous or PUBLIC access'
 );
+
+select ok(
+  has_table_privilege('authenticated','public.tasks','SELECT')
+  and not has_table_privilege('authenticated','public.tasks','INSERT')
+  and not has_table_privilege('authenticated','public.tasks','UPDATE')
+  and to_regprocedure('public.create_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text)') is not null
+  and to_regprocedure('public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text)') is not null
+  and to_regprocedure('public.update_my_task_status(uuid,text)') is not null
+  and has_function_privilege('authenticated','public.create_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.update_my_task_status(uuid,text)','EXECUTE')
+  and not has_function_privilege('anon','public.create_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text)','EXECUTE')
+  and not has_function_privilege('anon','public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text)','EXECUTE')
+  and not has_function_privilege('anon','public.update_my_task_status(uuid,text)','EXECUTE'),
+  'task data is read-only to clients and mutations use authenticated RPCs'
+);
+
 
 select ok(
   not exists (
@@ -94,7 +111,7 @@ select ok(
       and not exists (
         select 1 from pg_index i
         where i.indrelid=c.conrelid and i.indisvalid and i.indisready
-          and (i.indkey::smallint[])[0] = c.conkey[1]
+          and (i.indkey::smallint[]) @> (c.conkey::smallint[])
       )
   ),
   'every foreign key has a supporting leading-column index'

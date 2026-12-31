@@ -64,3 +64,4 @@ Earlier internal development notes were not present in the supplied source archi
 - Expanded fresh-install schema and verification coverage from 16 to 17 application tables.
 - Scope remains intentionally focused: recurring tasks, subtasks/checklists, attachments and comments are not included.
 - This feature is on the follow-up branch and requires the new SQL schema to be applied to a disposable Supabase project before any live workspace can use it.
+- Task mutation RPCs use SECURITY INVOKER, RLS, column-level grants and a database trigger; the implementation does not use SECURITY DEFINER task endpoints.

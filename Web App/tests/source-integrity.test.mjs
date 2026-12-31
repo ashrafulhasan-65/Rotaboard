@@ -21,7 +21,7 @@ const expectedTables = [
   'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
   'shift_requests','notifications','availability','attendance_records','leave_requests',
   'weekly_schedule_publications','member_pay_rates','notification_preferences',
-  'integration_connections','audit_logs','tasks'
+  'integration_connections','audit_logs','tasks','inventory_items','inventory_stock_movements'
 ];
 
 const applicationScripts = [
@@ -74,7 +74,7 @@ test('no real Supabase or service-role credentials are present in shipped source
   const scanFiles = [
     'README.md','HowToSetup.md','CLAUDE.md','LICENSE-NOTE.md',
     'Web App/index.html','Web App/config.example.js','Web App/assets/js/config-loader.js',
-    'Web App/assets/js/app.js','database/schema.sql','database/seed.sql'
+    'Web App/assets/js/app.js','database/schema.sql','database/seed.sql','database/upgrade_inventory.sql'
   ];
   for (const file of scanFiles) {
     const value = read(file);
@@ -97,7 +97,7 @@ test('all local HTML and CSS dependencies resolve', () => {
   assert.ok(fs.existsSync(path.join(webRoot, 'assets', 'cafe-atmosphere.webp')));
 });
 
-test('schema creates all 17 documented application tables', () => {
+test('schema creates all 19 documented application tables', () => {
   const created = [...schema.matchAll(/create table if not exists public\.([a-z_]+)/gi)].map(m => m[1]);
   assert.deepEqual(created.sort(), [...expectedTables].sort());
 });
@@ -194,9 +194,10 @@ test('foreign keys have supporting indexes for common lookup columns', () => {
     ['member_pay_rates','user_id'],['notification_preferences','user_id'],['notifications','workspace_id'],
     ['shift_requests','claimant_id'],['shift_requests','decided_by'],['shift_requests','requested_shift_id'],
     ['shift_requests','requester_id'],['shift_requests','shift_id'],['shifts','branch_id'],['shifts','created_by'],
-    ['weekly_schedule_publications','published_by'],['workspace_invites','created_by'],['workspaces','created_by']
+    ['weekly_schedule_publications','published_by'],['workspace_invites','created_by'],['workspaces','created_by'],
+    ['inventory_items','created_by'],['inventory_stock_movements','item_id'],['inventory_stock_movements','branch_id'],['inventory_stock_movements','created_by']
   ]) {
-    assert.match(schema, new RegExp(`create index if not exists ${table}_${column}_idx on public\\.${table}\\s*\\(${column}\\)`, 'i'), `${table}.${column}`);
+    assert.match(schema, new RegExp(`create index if not exists ${table}_${column}_idx\\s+on public\\.${table}\\s*\\(\\s*${column}(?:\\s*,[^)]*)?\\s*\\)`, 'i'), `${table}.${column}`);
   }
 });
 
@@ -212,6 +213,18 @@ test('Task Operations includes a safe additive upgrade from the 16-table baselin
   assert.match(upgrade, /create or replace function public\.update_my_task_status/i);
   assert.equal((upgrade.match(/security invoker/gi) || []).length, 3);
   assert.match(upgrade, /revoke delete on public\.tasks from authenticated/i);
+  assert.doesNotMatch(upgrade, /revoke all privileges on all tables in schema public/i);
+});
+
+test('Inventory upgrade is additive and uses guarded ledger writes', () => {
+  const upgrade = read('database/upgrade_inventory.sql');
+  assert.match(upgrade, /create table if not exists public\.inventory_items/i);
+  assert.match(upgrade, /create table if not exists public\.inventory_stock_movements/i);
+  assert.match(upgrade, /security_invoker\s*=\s*true/i);
+  assert.match(upgrade, /create or replace function public\.record_inventory_movement/i);
+  assert.match(upgrade, /create or replace function public\.transfer_inventory_stock/i);
+  assert.match(upgrade, /revoke insert, update, delete on public\.inventory_stock_movements/i);
+  assert.match(upgrade, /advisory/i);
   assert.doesNotMatch(upgrade, /revoke all privileges on all tables in schema public/i);
 });
 
@@ -235,12 +248,12 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
   assert.match(setup, /config\.example\.js/);
 });
 
-test('README includes six implemented feature groups and five real screenshots', () => {
+test('README includes seven implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
-  assert.match(readme, /Six implemented differentiating features/i);
-  const featureSection = readme.split('## Six implemented differentiating features')[1]?.split('\n## ')[0] || '';
+  assert.match(readme, /Seven implemented differentiating features/i);
+  const featureSection = readme.split('## Seven implemented differentiating features')[1]?.split('\n## ')[0] || '';
   const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
-  assert.equal(numbered.length, 6);
+  assert.equal(numbered.length, 7);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
   assert.equal(new Set(shots.map(x => x[0])).size, 5);
   for (const shot of shots) assert.ok(fs.existsSync(path.join(projectRoot, shot[0])));
@@ -272,14 +285,15 @@ test('all authenticated SECURITY DEFINER RPCs enforce signed-in identity and int
   const names = [
     'create_workspace','create_workspace_invite','accept_workspace_invite',
     'claim_shift_request','decide_shift_request','cancel_shift_request',
-    'clock_in','clock_out','decide_leave_request','cancel_leave_request','publish_week'
+    'clock_in','clock_out','decide_leave_request','cancel_leave_request','publish_week',
+    'record_inventory_movement','transfer_inventory_stock'
   ];
   for (const name of names) {
     const body = functionDefinition(name);
     assert.match(body, /security definer/i, `${name} must be explicitly privileged only where intended`);
     assert.match(body, /auth\.uid\(\)/i, `${name} must derive caller identity from Supabase Auth`);
   }
-  for (const name of ['create_workspace_invite','decide_shift_request','decide_leave_request','publish_week']) {
+  for (const name of ['create_workspace_invite','decide_shift_request','decide_leave_request','publish_week','record_inventory_movement','transfer_inventory_stock']) {
     assert.match(functionDefinition(name), /private\.is_workspace_manager\(/i, `${name} must enforce manager permissions`);
   }
   assert.match(schema, /grant execute on function public\.create_workspace\(text,text,text\) to authenticated/i);
@@ -295,7 +309,8 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
     'staff_exchange_request_insert','client_cannot_supply_requester_id',
     'client_cannot_supply_shift_created_by','manager_approves_atomic_exchange',
     'manager_approves_cover','staff_clock_in_out','leave_approval_and_notification',
-    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','staff_cannot_create_task','manager_create_and_assign_task'
+    'staff_cannot_publish','profile_update_self_only','cross_workspace_isolation','manager_edits_and_reassigns_task','staff_cannot_update_another_task','assigned_staff_updates_task_status','staff_cannot_create_task','manager_create_and_assign_task',
+    'manager_create_inventory_item','manager_records_opening_stock','manager_transfers_stock_atomically','inventory_prevents_negative_stock','inventory_ledger_has_no_direct_client_writes','staff_reads_workspace_inventory','staff_reads_rls_scoped_balance_view','staff_cannot_record_inventory_stock','staff_cannot_create_inventory_item'
   ]) assert.ok(testSql.includes(expected), `Missing integration assertion ${expected}`);
   assert.doesNotMatch(testSql, /INSERT INTO public\.shifts\([^\n]*created_by\)\s*VALUES[^;]*\n\s*RETURNING/i,
     'normal shift inserts must not provide created_by; the explicit spoof test is separate');
@@ -306,7 +321,7 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
 
 test('Supabase pgTAP suite checks core database security and rollback isolation', () => {
   const pgtap = read('supabase/tests/rls_schema.test.sql');
-  assert.match(pgtap, /select plan\(13\)/i);
+  assert.match(pgtap, /select plan\(18\)/i);
   assert.match(pgtap, /RLS is enabled on every Rotaboard table/i);
   assert.match(pgtap, /no application RLS policy grants anonymous or PUBLIC access/i);
   assert.match(pgtap, /every foreign key has a supporting leading-column index/i);
@@ -336,9 +351,38 @@ test('product documentation distinguishes current workforce features from future
   const readme = read('README.md');
   assert.match(readme, /English only/);
   assert.match(readme, /Industry selection is foundational metadata only/);
-  assert.match(readme, /Inventory foundations/);
+  assert.match(readme, /Inventory management/);
   assert.match(readme, /Task management scope/);
   assert.match(readme, /not claims about the current build/);
+});
+
+
+test('Inventory MVP includes a branch-scoped append-only ledger with manager RPC controls', () => {
+  const readme=read('README.md');
+  assert.match(schema,/create table if not exists public\.inventory_items/);
+  assert.match(schema,/create table if not exists public\.inventory_stock_movements/);
+  assert.match(schema,/inventory_items_workspace_sku_uidx/);
+  assert.match(schema,/inventory_movements_workspace_item_branch_idx/);
+  assert.match(schema,/inventory_items_read_members/);
+  assert.match(schema,/inventory_movements_read_members/);
+  assert.match(schema,/inventory_items_insert_managers/);
+  assert.match(schema,/inventory_movements_insert_managers/);
+  assert.match(schema,/create or replace function public\.record_inventory_movement[\s\S]*?security definer/i);
+  assert.match(schema,/create or replace function public\.transfer_inventory_stock[\s\S]*?security definer/i);
+  assert.match(schema,/revoke insert, update, delete on public\.inventory_stock_movements from authenticated/i);
+  assert.match(schema,/revoke all on function public\.record_inventory_movement[\s\S]*?from public, anon/i);
+  assert.match(app,/function inventoryPage\(/);
+  assert.match(app,/function inventoryItemModal\(/);
+  assert.match(app,/function inventoryMovementModal\(/);
+  assert.match(app,/function inventoryTransferModal\(/);
+  assert.match(app,/sb\.from\('inventory_items'\)/);
+  assert.match(app,/sb\.from\('inventory_stock_movements'\)/);
+  assert.match(app,/sb\.rpc\('record_inventory_movement'/);
+  assert.match(app,/sb\.rpc\('transfer_inventory_stock'/);
+  assert.match(app,/function inventoryLowStock\(/);
+  assert.match(app,/inventoryStockLevels\(/);
+  assert.match(read('database/upgrade_inventory.sql'),/additive Inventory MVP upgrade/i);
+  assert.match(readme,/stock ledger is append-only/i);
 });
 
 test('task operations have role-scoped UI and secure Supabase RPC paths', () => {

@@ -34,7 +34,7 @@ The selection is workspace metadata for positioning and future templates. It doe
 - Currency selection stores the workspace's ISO currency code. It does not currently provide a complete locale-aware money-formatting layer or country-specific payroll/tax calculations.
 - Date and time display remains based on the app's existing browser formatting and workspace time-zone behavior; full country-specific locale handling is a future task.
 
-## Six implemented differentiating features
+## Seven implemented differentiating features
 
 1. **Weekly scheduling and publication** — managers create, assign and publish shifts; the app checks overlapping shifts, approved leave and availability before saving.
 2. **Attendance and time clock** — staff can clock in/out; connected mode records attendance in Supabase and supports manager review.
@@ -42,8 +42,9 @@ The selection is workspace metadata for positioning and future templates. It doe
 4. **Shift cover and exchange requests** — staff request coverage or shift exchanges; managers review and decide requests.
 5. **Team operations and reporting** — staff roles, locations, audit history, schedule CSV/ICS export and estimated payroll CSV support daily administration.
 6. **Task & operations management** — managers create and assign tasks with priorities, deadlines and locations; staff update progress on tasks assigned to them. Connected mode uses Supabase RPCs and row-level security.
+7. **Inventory management** — managers maintain a SKU-based item catalogue, branch-level stock, append-only stock movements, inter-branch transfers and low-stock alerts. Staff can view workspace inventory; cloud stock writes are restricted to guarded database RPCs.
 
-Additional screens include the overview dashboard, staff directory, approvals, notifications, profiles, workspace settings, reports, location management and integration status.
+Additional screens include the overview dashboard, staff directory, approvals, notifications, profiles, workspace settings, reports, location management, inventory and integration status.
 
 ## Product screenshots
 
@@ -66,12 +67,11 @@ The screenshots below show the current hospitality sample workspace. They are sa
 The following are roadmap items, not claims about the current build:
 
 1. **Industry templates** — department and job-role presets, shift patterns and operational checklists for each business profile.
-2. **Inventory foundations** — stock items, stock movements, low-stock alerts and supplier records for retail and grocery pilots.
-4. **Revenue and expense tracking** — basic operational totals and branch-level summaries, without claiming to replace a POS or accounting system.
-5. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
-6. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
-7. **Global readiness** — complete currency formatting, locale-aware date handling, country-specific payroll boundaries and regional subscription pricing.
-8. **Billing and subscriptions** — plan limits, trials, billing history and a payment provider after market validation.
+2. **Revenue and expense tracking** — basic operational totals and branch-level summaries, without claiming to replace a POS or accounting system.
+3. **Demand-aware scheduling** — staffing suggestions using historical demand and manager-entered busy periods.
+4. **Multi-location analytics** — consistent branch comparisons and consolidated workforce reporting.
+5. **Global readiness** — complete currency formatting, locale-aware date handling, country-specific payroll boundaries and regional subscription pricing.
+6. **Billing and subscriptions** — plan limits, trials, billing history and a payment provider after market validation.
 
 The product will not attempt to become a full POS, accounting suite or unrestricted CRM in the first expansion phase.
 
@@ -84,9 +84,11 @@ The product will not attempt to become a full POS, accounting suite or unrestric
 - **External integrations are not active** in this release: Google, Microsoft, Slack, WhatsApp and push notification delivery.
 - **Invitation email is optional.** The included Supabase Edge Function needs buyer-owned Resend credentials and a verified sender domain. It is disabled by default.
 - **Multi-workspace switching is not enabled.** An authenticated account loads its active workspace membership.
-- **Industry selection is foundational metadata only.** Inventory, POS, accounting and country-specific compliance are not yet implemented.
+- **Industry selection is foundational metadata only.** It does not automatically create industry-specific departments, POS, accounting or country-specific compliance.
 - **Task management scope:** tasks support one assignee, one optional location, one optional deadline, four priorities and four statuses. Recurring schedules, checklists/subtasks, attachments and task comments are not yet implemented.
-- **Existing 16-table Supabase workspaces need the additive Task upgrade before cloud tasks can work.** Back up and verify the exact baseline, then apply `database/upgrade_tasks.sql`; do not rerun the fresh-project `database/schema.sql` against an existing workspace. No production database is changed by this PR.
+- **Inventory MVP scope:** item name, workspace-unique SKU, category, unit and low-stock threshold; stock by active branch; opening, receive, adjustment and linked branch-transfer movements; low-stock indicators. The stock ledger is append-only and the on-hand balance is calculated from an RLS-respecting database view. It does not include POS checkout, purchase-order automation, supplier payments, barcode hardware, accounting, batch/expiry tracking or inventory valuation.
+- **Inventory permissions:** all active workspace members can view inventory; only managers can manage the catalogue or record stock. Direct client writes to the stock ledger are revoked; guarded database RPCs write movements.
+- **Existing Supabase projects need additive upgrades before cloud tasks or inventory can work.** For the 16-table baseline, apply `database/upgrade_tasks.sql` then `database/upgrade_inventory.sql`; for an existing 17-table Task & Operations baseline, apply only `database/upgrade_inventory.sql`. Verify and back up the exact target schema first. Never rerun the fresh-project `database/schema.sql` against an existing workspace. Both upgrade paths were tested on the disposable QA database; production remains unchanged.
 - **Static hosting is required.** There is no Node build step. Supabase JS is loaded from a pinned jsDelivr CDN release with SRI; the browser needs network access.
 
 ## Package structure
@@ -115,6 +117,7 @@ Rotaboard/
 ├── database/
 │   ├── schema.sql
 │   ├── upgrade_tasks.sql
+│   ├── upgrade_inventory.sql
 │   ├── seed.sql
 │   ├── verify.sql
 │   └── tests/

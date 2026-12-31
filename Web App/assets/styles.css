@@ -477,3 +477,43 @@ html{background:var(--bg)}body{background:var(--bg)!important;color:var(--ink)!i
 .task-overdue{color:#b44b3e!important;font-weight:750}
 .task-card-actions{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--line,#ece9e2);padding-top:12px}
 @media(max-width:760px){.task-summary{gap:8px}.task-summary>.card{padding:13px 12px}.task-summary strong{font-size:25px}.task-grid{grid-template-columns:1fr}.task-list-head{align-items:start;flex-direction:column}}
+
+
+/* Inventory MVP */
+.inventory-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.inventory-summary>.card{display:grid;gap:5px;padding:15px 16px}
+.inventory-summary .eyebrow{font-size:9px;color:var(--muted);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.inventory-summary strong{font-size:25px;letter-spacing:-.05em;color:var(--ink)}
+.inventory-summary>article>span:last-child{font-size:10px;color:var(--muted)}
+.inventory-alert-number{color:#ad542d!important}
+.inventory-toolbar{display:flex;gap:10px;justify-content:space-between;margin:0 0 14px}
+.inventory-toolbar input{flex:1;max-width:440px}
+.inventory-toolbar select{width:min(270px,44%)}
+.inventory-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.85fr);gap:14px;align-items:start}
+.inventory-table-card{min-width:0;overflow:hidden}
+.inventory-table-wrap{width:100%;overflow-x:auto}
+.inventory-table{width:100%;border-collapse:collapse;min-width:700px}
+.inventory-table th{padding:10px 12px;text-align:left;font-size:9px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);background:#fafbfd;border-bottom:1px solid var(--line)}
+.inventory-table td{padding:13px 12px;border-bottom:1px solid #edf0f5;font-size:11px;color:var(--ink);vertical-align:middle}
+.inventory-table tr:last-child td{border-bottom:0}
+.inventory-table td strong{font-size:11px}
+.inventory-table td small{display:block;margin-top:3px;font-size:9px;color:var(--muted)}
+.inventory-table code{font-size:10px;font-weight:700;color:#566782}
+.inventory-table .btn{white-space:nowrap}
+.inventory-side{display:grid;gap:14px;min-width:0}
+.inventory-alert-list,.inventory-movement-list{display:grid;gap:0;padding:0 14px 13px}
+.inventory-alert-row,.inventory-movement-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #edf0f5;min-width:0}
+.inventory-alert-row:last-child,.inventory-movement-row:last-child{border-bottom:0}
+.inventory-alert-icon{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:9px;background:#fff4e9;color:#a85d2a}
+.inventory-alert-row>div,.inventory-movement-row>div{min-width:0;flex:1}
+.inventory-alert-row strong,.inventory-movement-row strong{display:block;font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inventory-alert-row small,.inventory-movement-row small{display:block;margin-top:3px;color:var(--muted);font-size:9px;line-height:1.4}
+.inventory-low-pill,.inventory-ok-pill{display:inline-flex;align-items:center;padding:4px 7px;border-radius:20px;font-size:9px;font-weight:800;white-space:nowrap}
+.inventory-low-pill{background:#fff1e9;color:#a8502f}
+.inventory-ok-pill{background:#eaf5ef;color:#2e7653}
+.inventory-move-kind{flex:none;max-width:84px;padding:5px 7px;border-radius:7px;background:#f0f3f8;color:#55647b;font-size:8px;font-weight:800;text-transform:capitalize}
+.inventory-movement-row b{font-size:10px;white-space:nowrap}
+.inventory-positive{color:#28734e}
+.inventory-negative{color:#a54d36}
+@media(max-width:1050px){.inventory-layout{grid-template-columns:1fr}.inventory-side{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.inventory-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.inventory-summary>.card{padding:12px}.inventory-summary strong{font-size:22px}.inventory-toolbar{display:grid;grid-template-columns:1fr}.inventory-toolbar select{width:100%}.inventory-layout{grid-template-columns:1fr}.inventory-side{grid-template-columns:1fr}.inventory-table th,.inventory-table td{padding:10px 8px}}

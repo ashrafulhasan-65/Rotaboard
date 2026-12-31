@@ -1,43 +1,48 @@
-# Rotaboard source validation report — 1.0.2
+# Rotaboard validation report — Task & Operations branch
 
-Date: 13 December 2026
+Validation snapshot: 31 December 2026  
+Branch: `feature/task-operations`  
+Commit: `bdc817b7a9236465197462ea360213bebaa56f9f`
 
-## Checks completed in the package workspace
+## Automated CI
 
-| Check | Result | Detail |
+| Check | Result | Evidence |
 |---|---|---|
-| `npm ci` | PASS | Lockfile install completed successfully. |
-| `npm run check` | PASS | All authored browser/test JavaScript passed Node syntax checking. |
-| `npm test` | PASS | 23 tests passed; 0 failed. |
-| `npm audit` | PASS | 0 vulnerable npm packages reported. |
-| Archive configuration scan | PASS | Exactly one `config.example.js`; no shipped `config.js` or `.env.example`. |
-| Secret scan | PASS | No buyer project URL, publishable key, or service-role key is included. |
-| Supabase CDN integrity | PASS | `@supabase/supabase-js@2.120.0` is exact-version pinned and carries SHA-384 SRI. |
-| Static database structure | PASS | 16 app tables, RLS statements, authenticated policies, UPDATE `WITH CHECK`, protected RPC grants and FK index declarations are present. |
-| Static privilege review | PASS | Schema revokes existing browser-role table/sequence grants before restoring the documented least-privilege grants. |
-| README assets | PASS | Five real product-screen screenshots are linked and included. |
-| ZIP integrity | PASS | Archive extraction test succeeded. |
+| JavaScript syntax check | PASS | GitHub Actions run 52955107244, job `validate` |
+| Source-integrity tests | PASS | GitHub Actions run 52955107244, job `validate` |
+| Latest workflow attempt | PASS | [Rotaboard CI run 52955107244](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52955107244) |
+| Earlier push validation | PASS | [Rotaboard CI run 52955103948](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52955103948) |
 
-## Database tests included but not executed here
+The workflow's successful result covers the configured JavaScript syntax and source-integrity steps. It does not execute PostgreSQL, pgTAP, live Supabase Auth, browser end-to-end, penetration, load or production-readiness tests.
 
-The source contains two database test layers:
+## Database structure and task authorization
 
-- `supabase/tests/rls_schema.test.sql` — 12 pgTAP assertions for RLS coverage, policies, least-privilege grants, FK indexes, `SECURITY DEFINER` search paths and anonymous RPC denial.
-- `database/tests/manager_staff_workflow_test.sql` — transactional synthetic owner/manager/staff workflow test, including invite acceptance, shift exchange/cover, attendance, leave, actor-ID spoof denial and cross-workspace isolation. It rolls back its fixture rows and is only for a disposable test database.
+- The fresh-project schema defines 17 application tables, including `public.tasks`.
+- Task operations use three `SECURITY INVOKER` RPCs, RLS policies, column-level grants and a mutation guard trigger.
+- Managers can create and edit workspace tasks. Staff can read assigned tasks and update their status only.
+- The schema includes task indexes and Realtime publication configuration.
 
-These SQL files were inspected and checked structurally by the Node test suite, but **the pgTAP and transactional PostgreSQL tests were not executed against a fresh local Supabase database in this environment**. Run them only on a fresh/disposable project using the documented Supabase CLI steps. Do not run the transactional fixture against a production database.
+These are source-level findings. They are not proof that the SQL has been applied successfully to a hosted or local Supabase database.
 
-## External setup still required
+## Database tests included but not executed
 
-- A dedicated, working Supabase Auth demo user and demo dataset must be created in a seller-controlled Supabase project. The archive contains synthetic seed SQL but no pre-created login or credentials.
-- The public live demo URL is managed separately from this source archive and is not changed by this package build.
-- Browser end-to-end tests using separate owner, manager and staff sessions should be completed on the buyer's configured Supabase project before real employee data is stored.
+- `supabase/tests/rls_schema.test.sql` — pgTAP structural and privilege assertions, updated for the 17-table schema.
+- `database/tests/manager_staff_workflow_test.sql` — transactional manager/staff task workflow tests using synthetic users and rollback fixtures.
+- `database/verify.sql` — read-only checks for schema objects and effective grants.
 
-## Scope
+**Not run:** pgTAP and transactional PostgreSQL tests have not been executed against a fresh disposable Supabase database in this environment. Do not treat their presence as a passing result.
 
-This report records package-level checks only. It is not a Vibe96 audit result, a penetration test, or proof that a newly provisioned Supabase database has executed the SQL without error.
+## Hosted project and release constraints
 
+- The previously connected `rotaboard-demo` Supabase project was reported inactive.
+- It was not restored, billed, migrated or otherwise mutated.
+- The existing 16-table workspace must not be upgraded by rerunning the full fresh-project `database/schema.sql`.
+- A reviewed additive migration must be generated and tested against a disposable database before the task feature can be enabled for an existing workspace.
+- Manager and Staff sessions must be tested independently in the browser before real employee data is used.
+- The Vercel PR preview being Ready is a deployment status, not evidence that cloud workflows or database operations work end to end.
 
-## Task management branch validation note
+## Release status
 
-The `feature/task-operations` branch adds a seventeenth application table (`public.tasks`) and three protected task RPCs. The automated source-integrity and pgTAP suites are updated for this addition. This report is not evidence of a successful live Supabase migration; apply the schema only to a disposable project first, then execute the task workflow tests listed in `docs/manual-test-matrix.md`.
+The Task & Operations work remains in Draft PR #2, based on the open Global Business Platform PR #1. Merge order is PR #1, then PR #2, only after review and the database test gate. Production `main` has not been updated by these PRs.
+
+This report is a source/CI validation record only. It is not a security audit, penetration test, or production certification.

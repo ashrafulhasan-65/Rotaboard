@@ -244,7 +244,7 @@ BEGIN
     PERFORM public.update_my_task_status(v_task_id,'done');
     RAISE EXCEPTION 'TEST FAILED: unassigned staff updated another task';
   EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM = 'You can update only tasks assigned to you' THEN
+    IF SQLERRM = 'Task not found' THEN
       INSERT INTO pg_temp.rb_test_results VALUES ('staff_cannot_update_another_task','PASS');
     ELSE
       RAISE;

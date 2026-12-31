@@ -65,3 +65,15 @@ Earlier internal development notes were not present in the supplied source archi
 - Scope remains intentionally focused: recurring tasks, subtasks/checklists, attachments and comments are not included.
 - This feature is on the follow-up branch and requires the new SQL schema to be applied to a disposable Supabase project before any live workspace can use it.
 - Task mutation RPCs use SECURITY INVOKER, RLS, column-level grants and a database trigger; the implementation does not use SECURITY DEFINER task endpoints.
+
+
+## Unreleased — Inventory MVP
+
+- Added a workspace-scoped SKU catalogue with category, unit, active state and low-stock threshold.
+- Added an append-only stock movement ledger for opening balances, receipts, adjustments and linked branch transfers.
+- Added branch-level on-hand balances computed from all ledger entries through an RLS-respecting `security_invoker` view; the dashboard does not infer lifetime stock from a capped recent-movement feed.
+- Added manager-checked RPCs for stock movements and atomic two-branch transfers, with advisory locking and negative-stock prevention.
+- Revoked direct authenticated INSERT/UPDATE/DELETE privileges on the movement ledger; active members can read their workspace inventory and managers administer items.
+- Added the Inventory page, item editor, movement and transfer forms, branch filter, low-stock alerts and recent history in local demo and connected Supabase modes.
+- Added `database/upgrade_inventory.sql` as an additive upgrade from the 17-table Task & Operations baseline. It is not a replacement for the fresh-project `database/schema.sql`.
+- Database/RLS/Manager-Staff tests are run on an isolated disposable Supabase project; production projects and production data are unchanged.

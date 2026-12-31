@@ -181,7 +181,7 @@ select ok(
 select ok(
   exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_items_workspace_sku_uidx')
   and exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_movements_workspace_item_branch_idx')
-  and exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_movements_branch_created_idx'),
+  and exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_stock_movements_branch_id_idx'),
   'inventory SKU and stock ledger query indexes exist'
 );
 

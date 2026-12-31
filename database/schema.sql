@@ -1612,7 +1612,7 @@ create or replace function public.create_workspace_task(
   p_branch_id uuid, p_due_at timestamptz, p_priority text
 )
 returns uuid language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_task_id uuid;
 begin
   if auth.uid() is null then raise exception 'Sign-in required'; end if;
@@ -1636,14 +1636,14 @@ begin
   returning id into v_task_id;
   return v_task_id;
 end;
-$;
+$$;
 
 create or replace function public.update_workspace_task(
   p_task_id uuid, p_title text, p_description text, p_assigned_to uuid,
   p_branch_id uuid, p_due_at timestamptz, p_priority text, p_status text
 )
 returns void language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_workspace_id uuid;
 begin
   if auth.uid() is null then raise exception 'Sign-in required'; end if;
@@ -1670,11 +1670,11 @@ begin
     priority=p_priority,status=p_status
   where id=p_task_id and workspace_id=v_workspace_id;
 end;
-$;
+$$;
 
 create or replace function public.update_my_task_status(p_task_id uuid, p_status text)
 returns void language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_workspace_id uuid; v_assigned_to uuid;
 begin
   if auth.uid() is null then raise exception 'Sign-in required'; end if;
@@ -1688,7 +1688,7 @@ begin
   if not private.is_workspace_member(v_workspace_id) then raise exception 'Active workspace membership required'; end if;
   update public.tasks set status=p_status where id=p_task_id and workspace_id=v_workspace_id;
 end;
-$;
+$$;
 
 -- 9. EXPLICIT API GRANTS (revoke defaults, then restore only intended rights)
 -- -----------------------------------------------------------------------------

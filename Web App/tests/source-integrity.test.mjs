@@ -220,7 +220,7 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
 test('README includes six implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
   assert.match(readme, /Six implemented differentiating features/i);
-  const featureSection = readme.split('## Five implemented differentiating features')[1]?.split('\n## ')[0] || '';
+  const featureSection = readme.split('## Six implemented differentiating features')[1]?.split('\n## ')[0] || '';
   const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
   assert.equal(numbered.length, 6);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
@@ -288,7 +288,7 @@ test('transactional SQL integration test covers workflow and rejects actor-id sp
 
 test('Supabase pgTAP suite checks core database security and rollback isolation', () => {
   const pgtap = read('supabase/tests/rls_schema.test.sql');
-  assert.match(pgtap, /select plan\(12\)/i);
+  assert.match(pgtap, /select plan\(13\)/i);
   assert.match(pgtap, /RLS is enabled on every Rotaboard table/i);
   assert.match(pgtap, /no application RLS policy grants anonymous or PUBLIC access/i);
   assert.match(pgtap, /every foreign key has a supporting leading-column index/i);
@@ -319,7 +319,7 @@ test('product documentation distinguishes current workforce features from future
   assert.match(readme, /English only/);
   assert.match(readme, /Industry selection is foundational metadata only/);
   assert.match(readme, /Inventory foundations/);
-  assert.match(readme, /Task and operations management/);
+  assert.match(readme, /Task management scope/);
   assert.match(readme, /not claims about the current build/);
 });
 
@@ -331,7 +331,7 @@ test('task operations have role-scoped UI and secure Supabase RPC paths', () => 
   assert.match(app, /sb\.rpc\('create_workspace_task'/);
   assert.match(app, /sb\.rpc\('update_workspace_task'/);
   assert.match(app, /sb\.rpc\('update_my_task_status'/);
-  assert.match(app, /tasks_read_assigned_or_managers/);
+  assert.match(schema, /tasks_read_assigned_or_managers/);
   assert.match(schema, /create table if not exists public\.tasks/);
   assert.match(schema, /private\.is_workspace_manager\(p_workspace_id\)/);
   assert.match(schema, /create or replace function public\.create_workspace_task[\s\S]*?security invoker/i);

@@ -390,7 +390,10 @@ BEGIN
   IF v_visible <> 1 THEN RAISE EXCEPTION 'TEST FAILED: staff cannot read inventory catalogue'; END IF;
   SELECT count(*) INTO v_visible FROM public.inventory_stock_movements WHERE item_id=v_inventory_item;
   IF v_visible <> 3 THEN RAISE EXCEPTION 'TEST FAILED: staff cannot read stock ledger'; END IF;
+  SELECT count(*) INTO v_visible FROM public.inventory_stock_balances WHERE item_id=v_inventory_item;
+  IF v_visible <> 2 THEN RAISE EXCEPTION 'TEST FAILED: staff cannot read RLS-scoped lifetime stock balances'; END IF;
   INSERT INTO pg_temp.rb_test_results VALUES ('staff_reads_workspace_inventory','PASS');
+  INSERT INTO pg_temp.rb_test_results VALUES ('staff_reads_rls_scoped_balance_view','PASS');
 
   BEGIN
     PERFORM public.record_inventory_movement(v_workspace,v_inventory_item,v_main_branch,'receive',3,'Staff unauthorized delivery');

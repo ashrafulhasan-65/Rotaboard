@@ -34,7 +34,7 @@ The selection is workspace metadata for positioning and future templates. It doe
 - Currency selection stores the workspace's ISO currency code. It does not currently provide a complete locale-aware money-formatting layer or country-specific payroll/tax calculations.
 - Date and time display remains based on the app's existing browser formatting and workspace time-zone behavior; full country-specific locale handling is a future task.
 
-## Current workforce features
+## Five implemented differentiating features
 
 1. **Weekly scheduling and publication** — managers create, assign and publish shifts; the app checks overlapping shifts, approved leave and availability before saving.
 2. **Attendance and time clock** — staff can clock in/out; connected mode records attendance in Supabase and supports manager review.

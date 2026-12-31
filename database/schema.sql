@@ -1724,7 +1724,7 @@ end;
 $$;
 
 create or replace function public.update_my_task_status(p_task_id uuid, p_status text)
-returns void language plpgsql security definer set search_path = ''
+returns void language plpgsql security invoker set search_path = ''
 as $$
 declare v_workspace_id uuid; v_assigned_to uuid;
 begin

@@ -77,3 +77,10 @@ Earlier internal development notes were not present in the supplied source archi
 - Added the Inventory page, item editor, movement and transfer forms, branch filter, low-stock alerts and recent history in local demo and connected Supabase modes.
 - Added `database/upgrade_inventory.sql` as an additive upgrade from the 17-table Task & Operations baseline. It is not a replacement for the fresh-project `database/schema.sql`.
 - Database/RLS/Manager-Staff tests are run on an isolated disposable Supabase project; production projects and production data are unchanged.
+
+
+## Unreleased — Release hardening
+
+- Added `database/upgrade_tasks.sql` for 16 → 17 table Task Operations upgrades; the Inventory upgrade then supports 17 → 19 tables.
+- Corrected the config loader to read buyer-local `Web App/config.js` and removed the stale tracked personal Supabase project URL and anon key.
+- Added source-integrity assertions for the config-file contract and both additive upgrade scripts.

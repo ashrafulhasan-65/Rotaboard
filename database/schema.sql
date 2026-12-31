@@ -1653,8 +1653,8 @@ begin
   if pg_catalog.char_length(pg_catalog.btrim(coalesce(p_title,''))) not between 3 and 160 then
     raise exception 'Task title must be 3 to 160 characters';
   end if;
-  if coalesce(p_priority,'normal') not in ('low','normal','high','urgent')
-     or coalesce(p_status,'todo') not in ('todo','in_progress','blocked','done') then
+  if p_priority is null or p_priority not in ('low','normal','high','urgent')
+     or p_status is null or p_status not in ('todo','in_progress','blocked','done') then
     raise exception 'Invalid task priority or status';
   end if;
   if p_assigned_to is not null and not exists (
@@ -1678,7 +1678,7 @@ as $$
 declare v_workspace_id uuid; v_assigned_to uuid;
 begin
   if auth.uid() is null then raise exception 'Sign-in required'; end if;
-  if p_status not in ('todo','in_progress','blocked','done') then raise exception 'Invalid task status'; end if;
+  if p_status is null or p_status not in ('todo','in_progress','blocked','done') then raise exception 'Invalid task status'; end if;
   select t.workspace_id,t.assigned_to into v_workspace_id,v_assigned_to
   from public.tasks t where t.id=p_task_id;
   if v_workspace_id is null then raise exception 'Task not found'; end if;

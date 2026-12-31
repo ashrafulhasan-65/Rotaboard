@@ -220,7 +220,7 @@ test('Inventory upgrade is additive and uses guarded ledger writes', () => {
   const upgrade = read('database/upgrade_inventory.sql');
   assert.match(upgrade, /create table if not exists public\.inventory_items/i);
   assert.match(upgrade, /create table if not exists public\.inventory_stock_movements/i);
-  assert.match(upgrade, /security_invoker=true/i);
+  assert.match(upgrade, /security_invoker\s*=\s*true/i);
   assert.match(upgrade, /create or replace function public\.record_inventory_movement/i);
   assert.match(upgrade, /create or replace function public\.transfer_inventory_stock/i);
   assert.match(upgrade, /revoke insert, update, delete on public\.inventory_stock_movements/i);

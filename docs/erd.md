@@ -1,6 +1,6 @@
 # Rotaboard database entity relationships
 
-This diagram describes the 16 application tables in `database/schema.sql`. Supabase Auth owns the identity records; `profiles.id` links to `auth.users.id`. Workspace membership is the tenant boundary for café operations.
+This diagram describes the 19 application tables in `database/schema.sql`. Supabase Auth owns the identity records; `profiles.id` links to `auth.users.id`. Workspace membership is the tenant boundary for café operations.
 
 ```mermaid
 erDiagram
@@ -32,6 +32,12 @@ erDiagram
   WORKSPACES ||--o{ INTEGRATION_CONNECTIONS : configures
   WORKSPACES ||--o{ AUDIT_LOGS : records
   AUTH_USERS ||--o{ AUDIT_LOGS : acts
+  WORKSPACES ||--o{ INVENTORY_ITEMS : catalogs
+  WORKSPACES ||--o{ INVENTORY_STOCK_MOVEMENTS : scopes
+  INVENTORY_ITEMS ||--o{ INVENTORY_STOCK_MOVEMENTS : tracks
+  BRANCHES ||--o{ INVENTORY_STOCK_MOVEMENTS : stores_at
+  AUTH_USERS ||--o{ INVENTORY_ITEMS : creates
+  AUTH_USERS ||--o{ INVENTORY_STOCK_MOVEMENTS : records
 ```
 
 ## Tenant and access notes
@@ -50,3 +56,11 @@ erDiagram
 - `tasks.created_by` → `auth.users.id` (defaults to authenticated caller)
 - `tasks.branch_id` → `branches.id` (nullable; optional location)
 - Task reads are workspace/assignee scoped by RLS; manager mutations and assigned-user status changes are exposed only through SECURITY DEFINER RPCs with an empty search path.
+
+
+## Inventory entities
+
+- `inventory_items.workspace_id` scopes each SKU to one business; SKU uniqueness is case-insensitive within that workspace.
+- `inventory_stock_movements.item_id` and `branch_id` associate each append-only movement with one item and one location in the same workspace (validated by a trigger).
+- On-hand quantity is derived as `SUM(quantity_delta)` by workspace, item and branch. `inventory_stock_balances` is a security-invoker view over the RLS-protected ledger.
+- Transfers create a balanced `transfer_out` and `transfer_in` pair sharing one `transfer_group_id` inside one database transaction. The ledger has no client-side UPDATE or DELETE path.

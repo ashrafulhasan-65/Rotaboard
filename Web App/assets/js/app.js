@@ -305,6 +305,57 @@ function requestCard(r){const s=shift(r.shiftId),claim=person(r.claimant),req=pe
 function swapsPage(approvalOnly=false){const list=state.requests.filter(r=>approvalOnly?r.status==='claimed':true).filter(r=>isManager()||r.requester===currentName()||r.claimant===currentName()||r.status==='open');const tabs=[['all','All'],['open','Open'],['claimed','Claimed'],['approved','Approved'],['declined','Closed']];const filtered=list.filter(r=>state.requestFilter==='all'||(state.requestFilter==='declined'?['declined','cancelled'].includes(r.status):r.status===state.requestFilter));return `<section class="page">${pageHead(approvalOnly?'Approvals':'Shift swaps',approvalOnly?'Review claims and confirm schedule changes.':'Offer a shift, request coverage or exchange shifts with a teammate.',!approvalOnly?`<button class="btn btn-primary" data-action="create-request">${icon('plus')} New request</button>`:'') }${approvalOnly?`<div class="banner" style="margin-bottom:13px">${icon('shield')}<div><strong>Manager review</strong>Approving a request updates the demo schedule and records the decision locally.</div></div>`:''}<div class="toolbar"><div class="segmented">${tabs.map(([v,l])=>`<button class="${(state.requestFilter||'all')===v?'active':''}" data-action="request-filter" data-value="${v}">${l}</button>`).join('')}</div><span class="toolbar-spacer"></span><span class="muted tiny">${filtered.length} requests</span></div><div class="request-list">${filtered.length?filtered.map(requestCard).join(''):empty('Nothing to show','Requests matching this filter will appear here.','repeat')}</div></section>`}
 function teamPage(){const people=state.staff.filter(p=>!p.removed&&(p.active||isManager()));const removed=state.staff.filter(p=>p.removed);return `<section class="page">${pageHead('Team','Manage employee profiles, roles, access and pay rates.',isManager()?`<button class="btn btn-primary" data-action="invite">${icon('plus')} Add staff member</button>`:'')}<div class="toolbar"><div class="search-box" style="width:240px"><span>${icon('search')}</span><input id="teamSearch" placeholder="Find a teammate..." aria-label="Find a teammate"></div><span class="toolbar-spacer"></span><span class="muted tiny">${people.filter(p=>p.active).length} active · ${people.filter(p=>!p.active).length} inactive</span></div><div class="team-grid" id="teamGrid">${people.map(p=>`<article class="card team-card" data-team-name="${escapeHTML(p.name.toLowerCase())}"><div class="team-card-head">${avatar(p,'large')}<div class="person-copy"><strong>${escapeHTML(p.name)}</strong><span>${escapeHTML(p.email)}</span></div>${status(p.active?'approved':'inactive')}</div><div style="margin-top:12px"><span class="eyebrow">${escapeHTML(p.role)}</span><div class="muted tiny" style="margin-top:4px">${escapeHTML(p.department)} · ${Number(p.hourlyRate||0).toFixed(2)}/hr</div></div><div class="team-card-foot"><span>${state.shifts.filter(s=>s.employee===p.name&&s.date>=weekRange()[0]&&s.date<=weekRange()[1]).length} shifts this week</span><button class="link-btn" data-action="person-detail" data-id="${p.id}">Manage →</button></div></article>`).join('')}</div>${removed.length?`<section class="card section-space"><div class="card-header"><h2>Removed from workspace</h2><span class="eyebrow">Historical records retained</span></div>${removed.map(p=>`<div class="setting-row"><div><strong>${escapeHTML(p.name)}</strong><span>${escapeHTML(p.email)} · ${escapeHTML(p.role)}</span></div><button class="btn btn-outline btn-sm" data-action="restore-staff" data-id="${p.id}">Restore access</button></div>`).join('')}</section>`:''}</section>`}
 function taskDateLabel(value){if(!value)return 'No deadline';const d=new Date(value);if(Number.isNaN(d.getTime()))return 'No deadline';try{return new Intl.DateTimeFormat('en-US',{timeZone:state.workspace?.timezone||'UTC',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(d)}catch(_){return d.toLocaleString()}}
+
+function inventoryOnHand(itemId,branchId){
+ return (state.inventoryMovements||[]).filter(m=>m.itemId===itemId&&(!branchId||m.branchId===branchId)).reduce((sum,m)=>sum+Number(m.quantityDelta||0),0);
+}
+function inventoryNumber(value){return new Intl.NumberFormat('en-US',{maximumFractionDigits:3}).format(Number(value)||0)}
+function inventoryStockLevels(item){
+ return (state.branches||[]).filter(b=>b.active).map(branch=>({branch,quantity:inventoryOnHand(item.id,branch.id)}));
+}
+function inventoryLowStock(){
+ const levels=[];
+ (state.inventoryItems||[]).filter(i=>i.isActive!==false).forEach(item=>{
+  inventoryStockLevels(item).forEach(x=>{if(x.quantity<=Number(item.lowStockThreshold||0))levels.push({item,branch:x.branch,quantity:x.quantity})});
+ });
+ return levels;
+}
+function inventoryPage(){
+ const q=String(state.inventorySearch||'').trim().toLowerCase();
+ const branchFilter=state.inventoryBranchFilter||'all';
+ const branches=(state.branches||[]).filter(b=>b.active);
+ const items=(state.inventoryItems||[]).filter(i=>(isManager()||i.isActive!==false)&&(!q||[i.name,i.sku,i.category,i.unit].some(v=>String(v||'').toLowerCase().includes(q)))).sort((a,b)=>a.name.localeCompare(b.name));
+ const rows=items.map(item=>{
+  const levels=inventoryStockLevels(item);
+  const selected=branchFilter==='all'?null:levels.find(x=>x.branch.id===branchFilter);
+  const qty=selected?selected.quantity:levels.reduce((n,x)=>n+x.quantity,0);
+  const low=branchFilter==='all'?levels.filter(x=>x.quantity<=Number(item.lowStockThreshold||0)).length:(selected&&qty<=Number(item.lowStockThreshold||0)?1:0);
+  return {item,qty,low,selected};
+ });
+ const lows=inventoryLowStock().filter(x=>branchFilter==='all'||x.branch.id===branchFilter);
+ const total=rows.reduce((n,x)=>n+x.qty,0);
+ const moves=(state.inventoryMovements||[]).slice().sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)).slice(0,8);
+ const itemRows=rows.map(x=>{
+  const item=x.item;
+  return '<tr><td><strong>'+escapeHTML(item.name)+'</strong><small>'+escapeHTML(item.category||'Uncategorized')+'</small></td><td><code>'+escapeHTML(item.sku)+'</code></td><td>'+escapeHTML(item.unit)+'</td><td><strong>'+inventoryNumber(x.qty)+'</strong><small>'+(branchFilter==='all'?'Across active locations':escapeHTML(x.selected?.branch.name||'Selected location'))+'</small></td><td>'+(x.low?'<span class="inventory-low-pill">'+x.low+' low-stock location'+(x.low===1?'':'s')+'</span>':'<span class="inventory-ok-pill">In range</span>')+'</td><td>'+(item.isActive===false?'<span class="status inactive">Inactive</span>':'<span class="status approved">Active</span>')+'</td><td>'+(isManager()?'<button class="btn btn-outline btn-sm" data-action="inventory-edit-item" data-id="'+item.id+'">Edit</button>':'')+'</td></tr>';
+ }).join('');
+ const lowRows=lows.slice(0,6).map(x=>'<div class="inventory-alert-row"><span class="inventory-alert-icon">'+icon('alert',15)+'</span><div><strong>'+escapeHTML(x.item.name)+'</strong><small>'+escapeHTML(x.branch.name)+' · '+inventoryNumber(x.quantity)+' '+escapeHTML(x.item.unit)+' on hand; threshold '+inventoryNumber(x.item.lowStockThreshold)+'</small></div></div>').join('');
+ const moveRows=moves.map(m=>{
+  const item=(state.inventoryItems||[]).find(i=>i.id===m.itemId);
+  const branch=(state.branches||[]).find(b=>b.id===m.branchId);
+  return '<div class="inventory-movement-row"><span class="inventory-move-kind">'+escapeHTML(String(m.movementType||'movement').replace('_',' '))+'</span><div><strong>'+escapeHTML(item?.name||'Inventory item')+'</strong><small>'+escapeHTML(branch?.name||'Location')+' · '+escapeHTML(m.reason||'')+'</small></div><b class="'+(Number(m.quantityDelta)<0?'inventory-negative':'inventory-positive')+'">'+(Number(m.quantityDelta)>0?'+':'')+inventoryNumber(m.quantityDelta)+' '+escapeHTML(item?.unit||'')+'</b></div>';
+ }).join('');
+ const actions=isManager()?'<div class="head-actions"><button class="btn btn-outline" data-action="inventory-transfer">'+icon('repeat')+' Transfer</button><button class="btn btn-outline" data-action="inventory-record-stock">'+icon('plus')+' Record stock</button><button class="btn btn-primary" data-action="inventory-add-item">'+icon('plus')+' Add item</button></div>':'';
+ const alerts=lows.length?lowRows:'<p class="muted small">No low-stock alerts for this view.</p>';
+ const history=moveRows||'<p class="muted small">No stock movements recorded yet.</p>';
+ const table=itemRows||'<tr><td colspan="7">'+empty('No inventory items','Add an item to start tracking branch stock.','package',isManager()?'<button class="btn btn-primary" data-action="inventory-add-item">Add first item</button>':'')+'</td></tr>';
+ return '<section class="page">'+pageHead('Inventory','Track item catalog, branch-level stock and auditable inventory movements.',actions)+
+ '<div class="inventory-summary"><article class="card"><span class="eyebrow">Active items</span><strong>'+(state.inventoryItems||[]).filter(i=>i.isActive!==false).length+'</strong><span>Catalog items</span></article><article class="card"><span class="eyebrow">Units on hand</span><strong>'+inventoryNumber(total)+'</strong><span>'+(branchFilter==='all'?'Across active locations':'Selected location')+'</span></article><article class="card"><span class="eyebrow">Low-stock alerts</span><strong class="'+(lows.length?'inventory-alert-number':'')+'">'+lows.length+'</strong><span>Item and location combinations</span></article><article class="card"><span class="eyebrow">Movement records</span><strong>'+(state.inventoryMovements||[]).length+'</strong><span>Append-only stock history</span></article></div>'+
+ '<div class="inventory-toolbar"><input id="inventorySearch" class="field" type="search" value="'+escapeHTML(state.inventorySearch||'')+'" placeholder="Search item, SKU or category"><select id="inventoryBranchFilter" class="field"><option value="all" '+(branchFilter==='all'?'selected':'')+'>All locations</option>'+branches.map(b=>'<option value="'+b.id+'" '+(branchFilter===b.id?'selected':'')+'>'+escapeHTML(b.name)+'</option>').join('')+'</select></div>'+
+ '<div class="inventory-layout"><section class="card inventory-table-card"><div class="card-header"><div><h2>Stock catalogue</h2><p>On-hand quantities are calculated from the stock movement ledger.</p></div><span class="eyebrow">'+rows.length+' ITEMS</span></div><div class="inventory-table-wrap"><table class="inventory-table"><thead><tr><th>Item</th><th>SKU</th><th>Unit</th><th>On hand</th><th>Stock status</th><th>State</th><th></th></tr></thead><tbody>'+table+'</tbody></table></div></section>'+
+ '<div class="inventory-side"><section class="card"><div class="card-header"><div><h2>Low-stock alerts</h2><p>Based on each item’s threshold at each branch.</p></div><span class="eyebrow">'+lows.length+' ALERTS</span></div><div class="inventory-alert-list">'+alerts+'</div></section><section class="card"><div class="card-header"><div><h2>Recent movements</h2><p>Latest stock ledger activity.</p></div></div><div class="inventory-movement-list">'+history+'</div></section></div></div></section>';
+}
+
 function tasksPage(){
  const all=state.tasks||[];
  const visible=isManager()?all:all.filter(t=>t.assignedToId===state.cloud?.userId||t.assignedToId===currentAccount()?.personId);

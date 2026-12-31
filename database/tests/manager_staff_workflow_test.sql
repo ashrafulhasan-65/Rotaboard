@@ -200,6 +200,18 @@ BEGIN
   END IF;
   INSERT INTO pg_temp.rb_test_results VALUES ('manager_approves_cover','PASS');
 
+  -- Staff cannot create tasks even when they belong to the workspace.
+  BEGIN
+    PERFORM public.create_workspace_task(v_workspace,'Unauthorized task','Staff must not create tasks.',v_staff_a,NULL,NULL,'normal');
+    RAISE EXCEPTION 'TEST FAILED: staff created a task';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'Manager permission required' THEN
+      INSERT INTO pg_temp.rb_test_results VALUES ('staff_cannot_create_task','PASS');
+    ELSE
+      RAISE;
+    END IF;
+  END;
+
   -- Task creation, assignment visibility and status changes are workspace/assignee scoped.
   PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
   PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_owner,'role','authenticated','email','rb-owner-test@example.invalid')::text, true);

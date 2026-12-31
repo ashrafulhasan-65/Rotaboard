@@ -207,6 +207,8 @@ create table if not exists public.leave_requests (
 );
 create index if not exists leave_requests_workspace_status_idx
   on public.leave_requests(workspace_id, status, start_date);
+create index if not exists leave_requests_workspace_user_idx
+  on public.leave_requests(workspace_id, user_id);
 
 create table if not exists public.weekly_schedule_publications (
   id uuid primary key default gen_random_uuid(),

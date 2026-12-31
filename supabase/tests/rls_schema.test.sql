@@ -48,6 +48,8 @@ select ok(
   and to_regprocedure('public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text)') is not null
   and to_regprocedure('public.update_my_task_status(uuid,text)') is not null
   and has_function_privilege('authenticated','public.create_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.update_my_task_status(uuid,text)','EXECUTE')
   and not has_function_privilege('anon','public.create_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text)','EXECUTE')
   and not has_function_privilege('anon','public.update_workspace_task(uuid,text,text,uuid,uuid,timestamptz,text,text)','EXECUTE')
   and not has_function_privilege('anon','public.update_my_task_status(uuid,text)','EXECUTE'),

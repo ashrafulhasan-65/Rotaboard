@@ -201,6 +201,48 @@ test('foreign keys have supporting indexes for common lookup columns', () => {
   }
 });
 
+test('Task Operations includes a safe additive upgrade from the 16-table baseline', () => {
+  const upgrade = read('database/upgrade_tasks.sql');
+  assert.match(upgrade, /additive upgrade/i);
+  assert.match(upgrade, /create table if not exists public\.tasks/i);
+  assert.match(upgrade, /alter table public\.tasks enable row level security/i);
+  assert.match(upgrade, /create policy tasks_read_assigned_or_managers/i);
+  assert.match(upgrade, /create policy tasks_insert_managers/i);
+  assert.match(upgrade, /create or replace function public\.create_workspace_task/i);
+  assert.match(upgrade, /create or replace function public\.update_workspace_task/i);
+  assert.match(upgrade, /create or replace function public\.update_my_task_status/i);
+  assert.equal((upgrade.match(/security invoker/gi) || []).length, 3);
+  assert.match(upgrade, /revoke delete on public\.tasks from authenticated/i);
+  assert.doesNotMatch(upgrade, /revoke all privileges on all tables in schema public/i);
+});
+
+test('Inventory upgrade is additive and uses guarded ledger writes', () => {
+  const upgrade = read('database/upgrade_inventory.sql');
+  assert.match(upgrade, /create table if not exists public\.inventory_items/i);
+  assert.match(upgrade, /create table if not exists public\.inventory_stock_movements/i);
+  assert.match(upgrade, /security_invoker=true/i);
+  assert.match(upgrade, /create or replace function public\.record_inventory_movement/i);
+  assert.match(upgrade, /create or replace function public\.transfer_inventory_stock/i);
+  assert.match(upgrade, /revoke insert, update, delete on public\.inventory_stock_movements/i);
+  assert.match(upgrade, /advisory/i);
+  assert.doesNotMatch(upgrade, /revoke all privileges on all tables in schema public/i);
+});
+
+test('Task Operations includes a safe additive upgrade from the 16-table baseline', () => {
+  const upgrade = read('database/upgrade_tasks.sql');
+  assert.match(upgrade, /additive upgrade/i);
+  assert.match(upgrade, /create table if not exists public\.tasks/i);
+  assert.match(upgrade, /alter table public\.tasks enable row level security/i);
+  assert.match(upgrade, /create policy tasks_read_assigned_or_managers/i);
+  assert.match(upgrade, /create policy tasks_insert_managers/i);
+  assert.match(upgrade, /create or replace function public\.create_workspace_task/i);
+  assert.match(upgrade, /create or replace function public\.update_workspace_task/i);
+  assert.match(upgrade, /create or replace function public\.update_my_task_status/i);
+  assert.equal((upgrade.match(/security invoker/gi) || []).length, 3);
+  assert.match(upgrade, /revoke delete on public\.tasks from authenticated/i);
+  assert.doesNotMatch(upgrade, /revoke all privileges on all tables in schema public/i);
+});
+
 test('role checks are present in frontend write paths as well as database policies', () => {
   assert.match(app, /async function rbSaveShift\(data\)\s*\{\s*rbNeedCloud\(\);\s*if\s*\(!isManager\(\)\)/);
   assert.match(app, /if \(id === 'branchForm'\)\s*\{\s*rbNeedCloud\(\);\s*if\s*\(!isManager\(\)\)/);

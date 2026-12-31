@@ -695,8 +695,8 @@ async function hydrateCloud(user, membership, email, options = {}) {
   base.audit = audit;
   base.prefs = rbMapPreference(prefRow);
   base.workspace = {
-    name:ws.name, industry:ws.industry || 'Hospitality', timezone:ws.timezone || 'Asia/Dhaka',
-    weekStarts:ws.week_starts || 'Monday', currencyCode:ws.currency_code || 'BDT'
+    name:ws.name, industry:ws.industry || 'Other', timezone:ws.timezone || 'Asia/Dhaka',
+    weekStarts:ws.week_starts || 'Monday', currencyCode:ws.currency_code || 'USD'
   };
   base.profile = {
     ...base.profile,

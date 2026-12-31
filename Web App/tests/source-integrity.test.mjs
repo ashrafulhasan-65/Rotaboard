@@ -352,7 +352,7 @@ test('Inventory MVP includes a branch-scoped append-only ledger with manager RPC
   assert.match(app,/function inventoryLowStock\(/);
   assert.match(app,/inventoryStockLevels\(/);
   assert.match(read('database/upgrade_inventory.sql'),/additive Inventory MVP upgrade/i);
-  assert.match(read(readme),/stock ledger is append-only/i);
+  assert.match(readme,/stock ledger is append-only/i);
 });
 
 test('task operations have role-scoped UI and secure Supabase RPC paths', () => {

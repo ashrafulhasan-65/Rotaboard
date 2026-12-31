@@ -25,7 +25,7 @@ select is(
        'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
        'shift_requests','notifications','availability','attendance_records','leave_requests',
        'weekly_schedule_publications','member_pay_rates','notification_preferences',
-       'integration_connections','audit_logs'
+       'integration_connections','audit_logs','tasks'
      ) and rowsecurity),
   17,
   'RLS is enabled on every Rotaboard table'

@@ -7,7 +7,8 @@ with expected_tables(name) as (
     ('branches'), ('shifts'), ('shift_requests'), ('notifications'),
     ('availability'), ('attendance_records'), ('leave_requests'),
     ('weekly_schedule_publications'), ('member_pay_rates'),
-    ('notification_preferences'), ('integration_connections'), ('audit_logs'), ('tasks')
+    ('notification_preferences'), ('integration_connections'), ('audit_logs'), ('tasks'),
+    ('inventory_items'), ('inventory_stock_movements')
 )
 select e.name as expected_table,
        (t.tablename is not null) as exists,
@@ -31,7 +32,8 @@ where n.nspname='public'
   and p.proname in (
     'create_workspace','create_workspace_invite','accept_workspace_invite',
     'claim_shift_request','decide_shift_request','cancel_shift_request',
-    'clock_in','clock_out','decide_leave_request','cancel_leave_request','publish_week'
+    'clock_in','clock_out','decide_leave_request','cancel_leave_request','publish_week',
+    'record_inventory_movement','transfer_inventory_stock'
   )
 order by p.proname;
 
@@ -64,3 +66,21 @@ select grantee, table_name, column_name, privilege_type, is_grantable
 from information_schema.role_column_grants
 where table_schema='public' and grantee='authenticated'
 order by table_name, column_name, privilege_type;
+
+
+-- Inventory verification: view must respect the caller's RLS policies.
+select c.relname as view_name,
+       coalesce(c.reloptions, array[]::text[]) @> array['security_invoker=true'] as security_invoker,
+       has_table_privilege('authenticated','public.inventory_stock_balances','SELECT') as authenticated_can_read,
+       has_table_privilege('anon','public.inventory_stock_balances','SELECT') as anon_can_read
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relname='inventory_stock_balances' and c.relkind='v';
+
+-- Inventory ledger privileges: SELECT only for authenticated members, no direct writes.
+select
+  has_table_privilege('authenticated','public.inventory_stock_movements','SELECT') as authenticated_can_read,
+  has_table_privilege('authenticated','public.inventory_stock_movements','INSERT') as authenticated_can_insert,
+  has_table_privilege('authenticated','public.inventory_stock_movements','UPDATE') as authenticated_can_update,
+  has_table_privilege('authenticated','public.inventory_stock_movements','DELETE') as authenticated_can_delete,
+  has_function_privilege('authenticated','public.record_inventory_movement(uuid,uuid,uuid,text,numeric,text)','EXECUTE') as can_record_movement,
+  has_function_privilege('authenticated','public.transfer_inventory_stock(uuid,uuid,uuid,uuid,numeric,text)','EXECUTE') as can_transfer_stock;

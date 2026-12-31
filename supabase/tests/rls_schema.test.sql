@@ -1,7 +1,7 @@
 -- PostgreSQL/pgTAP structural and privilege checks for Rotaboard.
 -- Run after database/schema.sql with: supabase test db
 begin;
-select plan(13);
+select plan(18);
 
 select is(
   (select count(*)::int
@@ -11,10 +11,10 @@ select is(
        'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
        'shift_requests','notifications','availability','attendance_records','leave_requests',
        'weekly_schedule_publications','member_pay_rates','notification_preferences',
-       'integration_connections','audit_logs','tasks'
+       'integration_connections','audit_logs','tasks','inventory_items','inventory_stock_movements'
      )),
-  17,
-  'all 17 documented Rotaboard tables exist'
+  19,
+  'all 19 documented Rotaboard tables exist'
 );
 
 select is(
@@ -25,9 +25,9 @@ select is(
        'profiles','workspaces','workspace_members','workspace_invites','branches','shifts',
        'shift_requests','notifications','availability','attendance_records','leave_requests',
        'weekly_schedule_publications','member_pay_rates','notification_preferences',
-       'integration_connections','audit_logs','tasks'
+       'integration_connections','audit_logs','tasks','inventory_items','inventory_stock_movements'
      ) and rowsecurity),
-  17,
+  19,
   'RLS is enabled on every Rotaboard table'
 );
 
@@ -152,6 +152,58 @@ select ok(
   and not has_function_privilege('anon','public.cancel_leave_request(uuid)','EXECUTE')
   and not has_function_privilege('anon','public.publish_week(uuid,date)','EXECUTE'),
   'authenticated business RPCs are not executable by anonymous users'
+);
+
+
+select ok(
+  has_table_privilege('authenticated','public.inventory_items','SELECT')
+  and has_table_privilege('authenticated','public.inventory_stock_movements','SELECT')
+  and not has_table_privilege('authenticated','public.inventory_stock_movements','INSERT')
+  and not has_table_privilege('authenticated','public.inventory_stock_movements','UPDATE')
+  and not has_table_privilege('authenticated','public.inventory_stock_movements','DELETE')
+  and has_column_privilege('authenticated','public.inventory_items','sku','INSERT')
+  and has_column_privilege('authenticated','public.inventory_items','is_active','UPDATE'),
+  'inventory catalog is readable, manager writes are column-scoped, and the stock ledger is append-only'
+);
+
+select ok(
+  to_regprocedure('public.record_inventory_movement(uuid,uuid,uuid,text,numeric,text)') is not null
+  and to_regprocedure('public.transfer_inventory_stock(uuid,uuid,uuid,uuid,numeric,text)') is not null
+  and has_function_privilege('authenticated','public.record_inventory_movement(uuid,uuid,uuid,text,numeric,text)','EXECUTE')
+  and has_function_privilege('authenticated','public.transfer_inventory_stock(uuid,uuid,uuid,uuid,numeric,text)','EXECUTE')
+  and not has_function_privilege('anon','public.record_inventory_movement(uuid,uuid,uuid,text,numeric,text)','EXECUTE')
+  and not has_function_privilege('anon','public.transfer_inventory_stock(uuid,uuid,uuid,uuid,numeric,text)','EXECUTE')
+  and (select prosecdef from pg_proc where oid='public.record_inventory_movement(uuid,uuid,uuid,text,numeric,text)'::regprocedure)
+  and (select prosecdef from pg_proc where oid='public.transfer_inventory_stock(uuid,uuid,uuid,uuid,numeric,text)'::regprocedure),
+  'inventory movements use manager-guarded SECURITY DEFINER RPCs, not direct client writes'
+);
+
+select ok(
+  exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_items_workspace_sku_uidx')
+  and exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_movements_workspace_item_branch_idx')
+  and exists(select 1 from pg_indexes where schemaname='public' and indexname='inventory_stock_movements_branch_id_idx'),
+  'inventory SKU and stock ledger query indexes exist'
+);
+
+select ok(
+  exists(select 1 from pg_policies where schemaname='public' and tablename='inventory_items' and policyname='inventory_items_read_members' and cmd='SELECT')
+  and exists(select 1 from pg_policies where schemaname='public' and tablename='inventory_items' and policyname='inventory_items_insert_managers' and cmd='INSERT')
+  and exists(select 1 from pg_policies where schemaname='public' and tablename='inventory_stock_movements' and policyname='inventory_movements_read_members' and cmd='SELECT')
+  and exists(select 1 from pg_policies where schemaname='public' and tablename='inventory_stock_movements' and policyname='inventory_movements_insert_managers' and cmd='INSERT'),
+  'inventory tables have member-read and manager-write RLS policies'
+);
+
+
+select ok(
+  exists(
+    select 1 from pg_class c
+    join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='inventory_stock_balances'
+      and c.relkind='v' and coalesce(c.reloptions,ARRAY[]::text[]) @> ARRAY['security_invoker=true']
+  )
+  and has_table_privilege('authenticated','public.inventory_stock_balances','SELECT')
+  and not has_table_privilege('anon','public.inventory_stock_balances','SELECT'),
+  'lifetime stock balance view runs with caller RLS and is not exposed to anonymous users'
 );
 
 select * from finish();

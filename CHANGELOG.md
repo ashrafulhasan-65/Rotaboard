@@ -67,7 +67,20 @@ Earlier internal development notes were not present in the supplied source archi
 - Task mutation RPCs use SECURITY INVOKER, RLS, column-level grants and a database trigger; the implementation does not use SECURITY DEFINER task endpoints.
 
 
-## Unreleased — Task Operations upgrade
+## Unreleased — Inventory MVP
 
-- Added `database/upgrade_tasks.sql` as an additive upgrade from the earlier 16-table workforce schema. It creates the Task table, RLS policies, three SECURITY INVOKER RPCs, least-privilege grants and Realtime publication entry without rerunning the fresh-install schema.
-- Corrected the config loader to read buyer-local `Web App/config.js`, matching `config.example.js` and setup documentation; removed the stale tracked personal Supabase configuration.
+- Added a workspace-scoped SKU catalogue with category, unit, active state and low-stock threshold.
+- Added an append-only stock movement ledger for opening balances, receipts, adjustments and linked branch transfers.
+- Added branch-level on-hand balances computed from all ledger entries through an RLS-respecting `security_invoker` view; the dashboard does not infer lifetime stock from a capped recent-movement feed.
+- Added manager-checked RPCs for stock movements and atomic two-branch transfers, with advisory locking and negative-stock prevention.
+- Revoked direct authenticated INSERT/UPDATE/DELETE privileges on the movement ledger; active members can read their workspace inventory and managers administer items.
+- Added the Inventory page, item editor, movement and transfer forms, branch filter, low-stock alerts and recent history in local demo and connected Supabase modes.
+- Added `database/upgrade_inventory.sql` as an additive upgrade from the 17-table Task & Operations baseline. It is not a replacement for the fresh-project `database/schema.sql`.
+- Database/RLS/Manager-Staff tests are run on an isolated disposable Supabase project; production projects and production data are unchanged.
+
+
+## Unreleased — Release hardening
+
+- Added `database/upgrade_tasks.sql` for 16 → 17 table Task Operations upgrades; the Inventory upgrade then supports 17 → 19 tables.
+- Corrected the config loader to read buyer-local `Web App/config.js` and removed the stale tracked personal Supabase project URL and anon key.
+- Added source-integrity assertions for the config-file contract and both additive upgrade scripts.

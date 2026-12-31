@@ -16,13 +16,13 @@ Rotaboard is a static single-page app with no frontend bundling/build step. The 
 1. Create a new Supabase project.
 2. Open **SQL Editor**.
 3. Open `database/schema.sql`, copy its full contents and run it once in the new project's empty database.
-4. Confirm the SQL Editor reports success. The fresh-install schema creates 17 public tables, including Task & Operations, plus indexes, Auth-linked triggers, helper/RPC functions, RLS policies, the private avatar bucket and Realtime publication entries where the platform permits them. It first revokes default table/sequence privileges from browser roles, then grants only the intended table/column actions. Self-owned insert records default their user identity from `auth.uid()`; manager-only team operations are protected by role-aware policies.
+4. Confirm the SQL Editor reports success. The fresh-install schema creates 19 public tables, including Task & Operations and Inventory, plus indexes, Auth-linked triggers, helper/RPC functions, RLS policies, the private avatar bucket and Realtime publication entries where the platform permits them. It first revokes default table/sequence privileges from browser roles, then grants only the intended table/column actions. Self-owned insert records default their user identity from `auth.uid()`; manager-only team operations are protected by role-aware policies.
 5. Do not run the fresh-install schema over a production database or valuable existing data without a migration review and backup.
 
 `database/seed.sql` is optional. It is only for a dedicated synthetic demo account and is not needed for normal signup.
 
-### Existing 16-table workspaces
-For a workspace created from the earlier 16-table schema, do **not** rerun `database/schema.sql`. Back up the database, verify that its existing objects match the 16-table baseline, then apply `database/upgrade_tasks.sql` once. This adds the Tasks table, RLS, role-scoped RPCs and Realtime entry without replacing existing business data.
+### Existing workspaces and upgrade order
+For a workspace created from the earlier 16-table schema, do **not** rerun `database/schema.sql`. Back up the database, verify its existing objects match the 16-table baseline, then apply `database/upgrade_tasks.sql` followed by `database/upgrade_inventory.sql`. For an existing 17-table Task & Operations workspace, apply only `database/upgrade_inventory.sql`. These scripts are additive and must not be run against an unreviewed or materially different schema.
 
 ## 3. Configure Supabase Auth
 

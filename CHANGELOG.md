@@ -52,3 +52,15 @@ Earlier internal development notes were not present in the supplied source archi
 - Renamed café-specific shared navigation and location copy to industry-neutral business terminology.
 - Explicitly documented that inventory, task management, accounting/POS, automatic calendar sync, external notifications and country-specific payroll remain roadmap or unsupported items.
 - This branch has not yet been merged or deployed. Existing Supabase projects must be checked for the updated workspace creation and currency flow before release.
+
+
+## Unreleased — Task & Operations Management
+
+- Added a workspace-scoped tasks table with assignee, optional location, deadline, priority and status fields.
+- Added manager-only task creation and editing RPCs plus a protected status-update RPC for assigned staff and workspace managers.
+- Added RLS: managers can read all tasks in their workspace; staff can read only tasks assigned to their own Auth user.
+- Added the Tasks workspace page, task creation/edit modal, task status actions and summary counts for open, overdue and completed tasks.
+- Connected task data loading and Realtime refresh to the existing Supabase cloud data layer; local demo mode supports browser-local task creation and progress changes.
+- Expanded fresh-install schema and verification coverage from 16 to 17 application tables.
+- Scope remains intentionally focused: recurring tasks, subtasks/checklists, attachments and comments are not included.
+- This feature is on the follow-up branch and requires the new SQL schema to be applied to a disposable Supabase project before any live workspace can use it.

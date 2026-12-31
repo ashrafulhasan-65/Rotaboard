@@ -6,20 +6,21 @@ Base: `feature/task-operations`
 
 ## Source and CI status
 
-- GitHub Actions run [52962100193](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52962100193): PASS.
-- JavaScript syntax validation: PASS.
-- Source-integrity test suite: 27 tests, 27 passed, 0 failed.
+- The prior successful run [52962100193](https://github.com/ashrafulhasan-65/Rotaboard/actions/runs/52962100193) passed before the final configuration and additive-upgrade hardening commits.
+- The latest CI run must be checked again after those final commits.
+- JavaScript syntax and source-integrity checks are configured in GitHub Actions.
 - A green source CI run does not prove browser sign-in, hosted Supabase behavior or production readiness.
 
 ## Disposable Supabase database validation
 
 An isolated Supabase project named `rotaboard-disposable-qa` was used. It is separate from the pre-existing inactive `rotaboard-demo` project. No production project was restored, migrated or written to.
 
-The database was provisioned from the Task & Operations 17-table baseline, then upgraded with the additive Inventory SQL. The full fresh-project `database/schema.sql` was not rerun on top of the existing database.
+The isolated QA database was returned to the pre-Task 16-table schema shape by removing only the Task and Inventory objects from its disposable instance. The additive upgrade scripts were then applied in release order: `database/upgrade_tasks.sql` (16 → 17 tables), followed by `database/upgrade_inventory.sql` (17 → 19 tables). The full fresh-project `database/schema.sql` was not rerun over an existing schema.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Additive Inventory upgrade | PASS | `database/upgrade_inventory.sql` applied successfully through the Supabase migration API |
+| Additive Task upgrade | PASS | `database/upgrade_tasks.sql` applied successfully from the 16-table schema shape; added task table, RLS, invoker RPCs and Realtime entry |
+| Additive Inventory upgrade | PASS | `database/upgrade_inventory.sql` applied successfully after Task upgrade; 17 → 19 tables |
 | Inventory tables and RLS | PASS | `inventory_items` and `inventory_stock_movements` created; both RLS-enabled |
 | Total application tables | PASS | 19 of 19 tables exist and have RLS enabled |
 | pgTAP security suite | PASS | `supabase/tests/rls_schema.test.sql`, plan 18; final assertion `ok 18` |

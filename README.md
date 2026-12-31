@@ -88,7 +88,7 @@ The product will not attempt to become a full POS, accounting suite or unrestric
 - **Task management scope:** tasks support one assignee, one optional location, one optional deadline, four priorities and four statuses. Recurring schedules, checklists/subtasks, attachments and task comments are not yet implemented.
 - **Inventory MVP scope:** item name, workspace-unique SKU, category, unit and low-stock threshold; stock by active branch; opening, receive, adjustment and linked branch-transfer movements; low-stock indicators. The stock ledger is append-only and the on-hand balance is calculated from an RLS-respecting database view. It does not include POS checkout, purchase-order automation, supplier payments, barcode hardware, accounting, batch/expiry tracking or inventory valuation.
 - **Inventory permissions:** all active workspace members can view inventory; only managers can manage the catalogue or record stock. Direct client writes to the stock ledger are revoked; guarded database RPCs write movements.
-- **Existing Supabase projects need a reviewed upgrade before cloud tasks or inventory can work.** `database/schema.sql` is the fresh-project schema; do not rerun the entire file against an existing workspace. `database/upgrade_inventory.sql` is an additive upgrade for the 17-table Task & Operations baseline and must be reviewed against the exact target schema before use. The disposable QA project has been tested; production remains unchanged.
+- **Existing Supabase projects need additive upgrades before cloud tasks or inventory can work.** For the 16-table baseline, apply `database/upgrade_tasks.sql` then `database/upgrade_inventory.sql`; for an existing 17-table Task & Operations baseline, apply only `database/upgrade_inventory.sql`. Verify and back up the exact target schema first. Never rerun the fresh-project `database/schema.sql` against an existing workspace. Both upgrade paths were tested on the disposable QA database; production remains unchanged.
 - **Static hosting is required.** There is no Node build step. Supabase JS is loaded from a pinned jsDelivr CDN release with SRI; the browser needs network access.
 
 ## Package structure
@@ -116,6 +116,7 @@ Rotaboard/
 │           └── overview-intro.js
 ├── database/
 │   ├── schema.sql
+│   ├── upgrade_tasks.sql
 │   ├── upgrade_inventory.sql
 │   ├── seed.sql
 │   ├── verify.sql

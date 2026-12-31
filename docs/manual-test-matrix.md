@@ -25,17 +25,6 @@ Run this against a disposable Supabase project created from `database/schema.sql
 | Storage | User A uploads/deletes an avatar outside their own user folder | Denied |
 | Exports | Signed-in user exports schedule CSV/ICS | Export contains only data loaded for their permitted workspace |
 
-## How to run
-
-1. Create the disposable Supabase project and run `database/schema.sql`.
-2. Create three synthetic Auth users and one workspace for A/B plus a separate workspace for C.
-3. Configure separate browser profiles/private sessions so A, B and C never share a session.
-4. Run each action from the table above. For denied writes, confirm that no row changed by checking from the manager session or SQL Editor.
-5. Capture test date, browser, user role, action and observed result in a separate release record.
-
-Do not use a single manager account to infer staff permissions. Do not rely only on a successful `UPDATE ... RETURNING` result; under RLS a write can affect zero rows without exposing another user's row. Confirm state changes independently.
-
-
 ## Task & Operations Management
 
 | ID | Role | Test | Expected result |
@@ -48,3 +37,29 @@ Do not use a single manager account to infer staff permissions. Do not rely only
 | TASK-06 | Manager | Edit a task's title, assignee, location, deadline, priority and status | Changes persist and are visible after refresh to authorized members. |
 | TASK-07 | Unauthenticated | Call task mutation RPCs | Execution is denied. |
 | TASK-08 | Two workspaces | Query tasks from another workspace | No cross-workspace task data is returned. |
+| TASK-09 | Staff | Attempt to change task title, assignee, priority or deadline directly | Database rejects the metadata change. |
+| TASK-10 | Manager | Assign a task to a suspended member or inactive/foreign branch | Database rejects the assignment. |
+
+## Browser demo checks
+
+These checks can be performed without enabling a hosted database:
+
+1. Open the Vercel preview in a clean browser session and enter the Manager demo.
+2. Create a task, assign it to a demo staff member, set a priority and optional deadline, then reload the page.
+3. Switch to the Staff demo account and confirm only that staff member's assigned tasks appear.
+4. Change a task from To do to In progress and then Done; confirm the summary counts update.
+5. Confirm the Tasks navigation, modal and task cards remain usable at narrow mobile widths.
+6. Clear only the demo application's local storage and verify the sample workspace returns to its initial state.
+
+Local demo mode is browser-local and is not a substitute for cloud RLS tests.
+
+## How to run database checks
+
+1. Create a disposable Supabase project and run `database/schema.sql` once.
+2. Create synthetic Auth users and workspaces for manager, staff and cross-workspace tests.
+3. Configure separate browser profiles/private sessions so users never share an Auth session.
+4. Run the pgTAP suite and transactional SQL workflow test only on this disposable project.
+5. Record the exact schema commit, test command, environment and observed result.
+6. For an existing 16-table project, stop and prepare a reviewed additive migration; do not rerun the fresh-project schema.
+
+Do not use a single manager account to infer staff permissions. Do not rely only on a successful `UPDATE ... RETURNING` result; under RLS a write can affect zero rows without exposing another user's row. Confirm state changes independently.

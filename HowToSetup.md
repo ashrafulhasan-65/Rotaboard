@@ -44,7 +44,7 @@ Only a publishable/anon key belongs in browser configuration. **Never put a Supa
 
 1. Open the hosted app over HTTPS (or the local server below).
 2. Choose **Create account**, enter an email and password, and complete the Supabase email confirmation/OTP step.
-3. During signup, enter the workspace name and timezone. The app calls the protected `create_workspace` RPC, which creates the workspace and makes the first authenticated user its `owner`.
+3. During signup, enter the business name, industry profile, workspace time zone and currency. The app calls the protected `create_workspace` RPC with the selected time zone and currency, then saves the selected industry on the new workspace. The first authenticated user becomes its `owner`. The interface language is English.
 4. Sign in again if the confirmation flow returns you to the login screen.
 5. Invite staff using the in-app invitation code flow. Staff must register/sign in with the invited, verified email address to accept the invitation.
 
@@ -69,14 +69,18 @@ python3 -m http.server 8080
 
 Open `http://localhost:8080` in the browser. For Auth confirmation links, add `http://localhost:8080` to Supabase Redirect URLs during local testing. Do not use a `file://` URL; use an HTTP static server.
 
-## 8. Change branding
+## 8. Workspace language and regional settings
+
+The application interface is English-only. Workspace owners can select an industry profile, time zone and supported currency during signup, then update the industry and currency in Workspace settings. Currency selection currently stores the ISO currency code; it does not provide statutory payroll, tax or complete locale-aware formatting.
+
+## 9. Change branding
 
 - Search for the visible `Rotaboard` brand text in `Web App/index.html` and `Web App/assets/js/app.js`; update the document title, navigation brand and sign-in views consistently.
 - The main theme colours are CSS custom properties near the beginning of `Web App/assets/styles.css` (`:root`). Update those values together so text contrast remains accessible.
 - The small inline brand mark is the `brandMark` SVG constant in `Web App/assets/js/app.js`. Replace the SVG paths to change the symbol.
 - Replace `Web App/assets/cafe-atmosphere.webp` with a licensed image using the same filename, or update every reference to its new relative path.
 
-## 9. Optional invitation email delivery
+## 10. Optional invitation email delivery
 
 The `send-workspace-invite` Supabase Edge Function is optional and disabled by default.
 
@@ -96,7 +100,7 @@ The `send-workspace-invite` Supabase Edge Function is optional and disabled by d
 
 Do not place Resend or Supabase secret keys in browser files. If email delivery is not configured, keep the function disabled and use the in-app invitation code flow.
 
-## 10. Optional demo seed
+## 11. Optional demo seed
 
 1. Create a dedicated, non-personal demo user under Supabase **Authentication → Users**.
 2. Copy that user's Auth UUID.

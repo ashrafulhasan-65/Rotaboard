@@ -59,6 +59,9 @@ test('Supabase browser client is exact-version pinned and SRI protected', () => 
 test('exactly one placeholder config template is shipped', () => {
   assert.ok(fs.existsSync(path.join(webRoot, 'config.example.js')));
   assert.ok(!fs.existsSync(path.join(webRoot, 'config.js')));
+  assert.ok(!fs.existsSync(path.join(webRoot, 'rotaboard-config.js')), 'personal Supabase config must not be shipped');
+  assert.match(configLoader, /configScript\.src\s*=\s*['"]\.\/config\.js['"]/);
+  assert.match(configLoader, /copy config\.example\.js to config\.js/i);
   assert.match(configExample, /YOUR_SUPABASE_URL/);
   assert.match(configExample, /YOUR_SUPABASE_ANON_KEY/);
   assert.doesNotMatch(configExample, /https:\/\/[a-z0-9-]+\.supabase\.co/i);
@@ -220,7 +223,8 @@ test('setup documentation provides two targets, Auth, branding and secret-key gu
 test('README includes five implemented feature groups and five real screenshots', () => {
   const readme = read('README.md');
   assert.match(readme, /Five implemented differentiating features/i);
-  const numbered = [...readme.matchAll(/^\d+\. \*\*/gm)];
+  const featureSection = readme.split('## Five implemented differentiating features')[1]?.split('\n## ')[0] || '';
+  const numbered = [...featureSection.matchAll(/^\d+\. \*\*/gm)];
   assert.equal(numbered.length, 5);
   const shots = [...readme.matchAll(/docs\/screenshots\/[\w-]+\.webp/g)];
   assert.equal(new Set(shots.map(x => x[0])).size, 5);
@@ -294,4 +298,30 @@ test('Supabase pgTAP suite checks core database security and rollback isolation'
   assert.match(pgtap, /authenticated business RPCs are not executable by anonymous users/i);
   assert.match(pgtap, /select \* from finish\(\)/i);
   assert.match(pgtap, /rollback;/i);
+});
+
+
+test('global business onboarding is English-first and stores regional workspace settings', () => {
+  assert.match(html, /workforce operations for retail, hospitality and frontline business teams/i);
+  assert.match(app, /Set up your business/);
+  for (const industry of ['Retail','Supermarket','Restaurant','Hospitality','Warehouse','Services']) {
+    assert.match(app, new RegExp('value=\"' + industry + '\"'));
+  }
+  for (const currency of ['USD','GBP','EUR','BDT','INR','PKR']) {
+    assert.match(app, new RegExp('value=\"' + currency + '\"'));
+  }
+  assert.match(app, /p_currency_code:pending\.currencyCode/);
+  assert.match(app, /industry:pending\.industry/);
+  assert.match(app, /currency_code:data\.currencyCode/);
+  assert.match(app, /workspaces\(id,name,timezone,industry,week_starts,currency_code\)/);
+  assert.doesNotMatch(app, /profileLanguage|option>বাংলা<|option>Español<|option>Français</);
+});
+
+test('product documentation distinguishes current workforce features from future modules', () => {
+  const readme = read('README.md');
+  assert.match(readme, /English only/);
+  assert.match(readme, /Industry selection is foundational metadata only/);
+  assert.match(readme, /Inventory foundations/);
+  assert.match(readme, /Task and operations management/);
+  assert.match(readme, /not claims about the current build/);
 });

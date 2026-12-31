@@ -40,3 +40,15 @@ Earlier internal development notes were not present in the supplied source archi
 - Add pgTAP assertions for broad table-level write privileges, anonymous table access and the allowed table-level DELETE set.
 - Expand read-only verification output to include effective table-level and column-level grants.
 - Expand source integrity tests to 23 checks and document the latest validation results and the SQL tests that still require a disposable Supabase database.
+
+
+## Unreleased — Global business platform foundation
+
+- Repositioned product metadata and documentation from café-only workforce software to English-first workforce operations for frontline businesses.
+- Added six business profiles to workspace onboarding: retail, supermarket/grocery, restaurant/café, hospitality/hotel, warehouse/logistics and service business.
+- Added workspace timezone and currency selection during onboarding; currency is passed to the existing `create_workspace` RPC and industry is saved to the new workspace.
+- Added editable workspace currency alongside industry selection in workspace settings.
+- Removed the profile language selector so the application interface remains English-only.
+- Renamed café-specific shared navigation and location copy to industry-neutral business terminology.
+- Explicitly documented that inventory, task management, accounting/POS, automatic calendar sync, external notifications and country-specific payroll remain roadmap or unsupported items.
+- This branch has not yet been merged or deployed. Existing Supabase projects must be checked for the updated workspace creation and currency flow before release.

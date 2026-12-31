@@ -94,7 +94,7 @@ test('all local HTML and CSS dependencies resolve', () => {
   assert.ok(fs.existsSync(path.join(webRoot, 'assets', 'cafe-atmosphere.webp')));
 });
 
-test('schema creates all 16 documented application tables', () => {
+test('schema creates all 17 documented application tables', () => {
   const created = [...schema.matchAll(/create table if not exists public\.([a-z_]+)/gi)].map(m => m[1]);
   assert.deepEqual(created.sort(), [...expectedTables].sort());
 });

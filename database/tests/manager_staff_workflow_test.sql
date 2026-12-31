@@ -37,6 +37,7 @@ DECLARE
   v_exchange_id uuid;
   v_cover_id uuid;
   v_attendance_id uuid;
+  v_task_id uuid;
   v_visible integer;
   v_rows integer;
   v_status text;
@@ -198,6 +199,54 @@ BEGIN
     RAISE EXCEPTION 'TEST FAILED: cover shift was not reassigned to claimant';
   END IF;
   INSERT INTO pg_temp.rb_test_results VALUES ('manager_approves_cover','PASS');
+
+  -- Task creation, assignment visibility and status changes are workspace/assignee scoped.
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_owner,'role','authenticated','email','rb-owner-test@example.invalid')::text, true);
+  v_task_id := public.create_workspace_task(
+    v_workspace,'Count front display','Check labels and quantities before opening.',
+    v_staff_a,NULL,now()+interval '2 days','high'
+  );
+  IF NOT EXISTS (SELECT 1 FROM public.tasks WHERE id=v_task_id AND created_by=v_owner AND assigned_to=v_staff_a) THEN
+    RAISE EXCEPTION 'TEST FAILED: manager task creation or actor attribution failed';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('manager_create_and_assign_task','PASS');
+
+  PERFORM set_config('request.jwt.claim.sub', v_staff_a::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_staff_a,'role','authenticated','email','rb-staff-a-test@example.invalid')::text, true);
+  SELECT count(*) INTO v_visible FROM public.tasks WHERE id=v_task_id;
+  IF v_visible <> 1 THEN RAISE EXCEPTION 'TEST FAILED: assigned staff cannot read own task'; END IF;
+  PERFORM public.update_my_task_status(v_task_id,'in_progress');
+  IF NOT EXISTS (SELECT 1 FROM public.tasks WHERE id=v_task_id AND status='in_progress') THEN
+    RAISE EXCEPTION 'TEST FAILED: assigned staff could not update task status';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('assigned_staff_updates_task_status','PASS');
+
+  PERFORM set_config('request.jwt.claim.sub', v_staff_b::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_staff_b,'role','authenticated','email','rb-staff-b-test@example.invalid')::text, true);
+  SELECT count(*) INTO v_visible FROM public.tasks WHERE id=v_task_id;
+  IF v_visible <> 0 THEN RAISE EXCEPTION 'TEST FAILED: unassigned staff can read another task'; END IF;
+  BEGIN
+    PERFORM public.update_my_task_status(v_task_id,'done');
+    RAISE EXCEPTION 'TEST FAILED: unassigned staff updated another task';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM = 'You can update only tasks assigned to you' THEN
+      INSERT INTO pg_temp.rb_test_results VALUES ('staff_cannot_update_another_task','PASS');
+    ELSE
+      RAISE;
+    END IF;
+  END;
+
+  PERFORM set_config('request.jwt.claim.sub', v_owner::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub',v_owner,'role','authenticated','email','rb-owner-test@example.invalid')::text, true);
+  PERFORM public.update_workspace_task(
+    v_task_id,'Count front and back display','Include both display areas.',
+    v_staff_b,NULL,now()+interval '3 days','urgent','todo'
+  );
+  IF NOT EXISTS (SELECT 1 FROM public.tasks WHERE id=v_task_id AND assigned_to=v_staff_b AND priority='urgent') THEN
+    RAISE EXCEPTION 'TEST FAILED: manager task reassignment failed';
+  END IF;
+  INSERT INTO pg_temp.rb_test_results VALUES ('manager_edits_and_reassigns_task','PASS');
 
   -- Clock-in/out is user-scoped and uses server timestamps.
   PERFORM set_config('request.jwt.claim.sub', v_staff_a::text, true);

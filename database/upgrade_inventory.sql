@@ -53,6 +53,16 @@ create index if not exists inventory_movements_branch_created_idx
 create index if not exists inventory_movements_created_by_idx
   on public.inventory_stock_movements(created_by);
 
+-- RLS-respecting lifetime balances; movement feed pagination never affects totals.
+create or replace view public.inventory_stock_balances
+with (security_invoker = true)
+as
+select workspace_id,item_id,branch_id,
+       sum(quantity_delta)::numeric(14,3) as on_hand_quantity
+from public.inventory_stock_movements
+group by workspace_id,item_id,branch_id;
+
+
 
 
 create index if not exists inventory_items_created_by_idx on public.inventory_items(created_by);
@@ -392,6 +402,7 @@ grant insert (workspace_id, sku, name, category, unit, low_stock_threshold) on p
 revoke update on public.inventory_items from authenticated;
 grant update (sku, name, category, unit, low_stock_threshold, is_active) on public.inventory_items to authenticated;
 grant select on public.inventory_stock_movements to authenticated;
+grant select on public.inventory_stock_balances to authenticated;
 revoke insert, update, delete on public.inventory_stock_movements from authenticated;
 
 
